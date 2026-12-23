@@ -57,7 +57,7 @@ const Negozio={
   },
   prezzo(p){return window.Nativo?this.prezzi[p.id]||'':p.prezzoProva;},
   async compra(id){
-    if(this.occupato)return;this.occupato=id;this.msg='';renderNegozio();
+    if(this.occupato||CONFIG.beta)return;this.occupato=id;this.msg='';renderNegozio();
     try{
       if(window.Nativo){await Nativo.compra(id);if(!await this.rileggi()){this.mie.add(id);this.salva();}}
       else{await new Promise(r=>setTimeout(r,500));this.mie.add(id);this.salva();}
@@ -76,7 +76,7 @@ const Negozio={
     return this.mie.size?'Acquisti ripristinati.':'Nessun acquisto trovato su questo account Google.';
   },
   avvia(){
-    if(!window.Nativo||CONFIG.soloUnisciti)return;
+    if(!window.Nativo||CONFIG.soloUnisciti||CONFIG.beta)return;
     this.rileggi();this.caricaPrezzi();
     Nativo.quandoCambia(()=>this.rileggi());
   }
@@ -98,7 +98,9 @@ function premiHTML(L){
 function renderNegozio(){
   view='shop';
   const N=Negozio;
+  const beta=CONFIG.beta;
   const btn=(p,own)=>{
+    if(beta)return own?`<span class="n win">${I('ok')} Completato giocando</span>`:'';
     if(own)return `<button class="btn" disabled>${I('ok')} ${p.id===CONFIG.completo.id||N.comprato(p.id)?'Sbloccato':'Completato giocando'}</button>`;
     const pr=N.prezzo(p);
     if(N.occupato===p.id)return '<button class="btn pri" disabled>Un attimo…</button>';
@@ -106,17 +108,17 @@ function renderNegozio(){
   };
   const c=CONFIG.completo, all=N.premium(), restano=BQ.filter(q=>!N.libera(q)).length;
   app().innerHTML=`<button class="back" id="bk">${I('indietro')} Opzioni</button><h2>Pacchetti di domande</h2>
-    <p class="muted" style="margin-top:0">Si aprono giocando: ogni ${CONFIG.rispostePerPezzo} risposte giuste in una materia vinci un pezzo, con ${CONFIG.pezzi} pezzi il pacchetto è tuo. Se hai fretta, lo compri una volta sola. Basta che lo abbia chi apre la sala.</p>
-    ${window.Nativo?'':'<div class="sim">Prova dal browser: gli acquisti sono finti e non paghi nulla. <button class="btn sm" id="simx" style="margin-left:6px">Azzera tutto</button></div>'}
-    ${N.stato==='errore'||N.stato==='vuoto'?'<div class="sim">Google Play non ha restituito i prezzi. <button class="btn sm" id="shopre" style="margin-left:6px">Riprova</button></div>':''}
+    <p class="muted" style="margin-top:0">Si aprono giocando: ogni ${CONFIG.rispostePerPezzo} risposte giuste in una materia vinci un pezzo, con ${CONFIG.pezzi} pezzi il pacchetto è tuo. ${beta?'':'Se hai fretta, lo compri una volta sola. '}Basta che lo abbia chi apre la sala.</p>
+    ${window.Nativo||beta?'':'<div class="sim">Prova dal browser: gli acquisti sono finti e non paghi nulla. <button class="btn sm" id="simx" style="margin-left:6px">Azzera tutto</button></div>'}
+    ${!beta&&(N.stato==='errore'||N.stato==='vuoto')?'<div class="sim">Google Play non ha restituito i prezzi. <button class="btn sm" id="shopre" style="margin-left:6px">Riprova</button></div>':''}
     <p class="msg info" style="margin:0 0 10px;min-height:0" role="status">${esc(N.msg)}</p>
     <div class="grid shopgrid">${CONFIG.pacchetti.map(p=>{const own=N.ha(p.id),n=N.pezzi(p.id);return `<div class="item ${own?'own':''}"><h3>${I(p.ic,30)} ${esc(p.nome)}</h3><p>${esc(p.desc)}</p>
       ${own?`<span class="n">${plur(N.quante[p.id],'domanda','domande')} in più, tutte aperte</span>`:`${barraPezzi(p.id)}<span class="n">${n} pezzi su ${CONFIG.pezzi} · ${plur(N.domande(p.id,0,n),'domanda aperta','domande aperte')} su ${fmtN(N.quante[p.id])}</span>`}${btn(p,own)}</div>`;}).join('')}</div>
-    <div class="item all ${all?'own':''}" style="margin-top:14px"><h3>${I('stella',30)} ${esc(c.nome)}</h3><p>${esc(c.desc)}</p>${all?'':`<span class="n">${restano?plur(restano,'domanda','domande')+' ancora da aprire':'I pacchetti li hai già tutti: così togli la pubblicità e scrivi le tue domande'}</span>`}${btn(c,all)}</div>
-    <div class="actions"><button class="btn sm" id="shopres">Ripristina acquisti</button></div>`;
+    ${beta?'':`<div class="item all ${all?'own':''}" style="margin-top:14px"><h3>${I('stella',30)} ${esc(c.nome)}</h3><p>${esc(c.desc)}</p>${all?'':`<span class="n">${restano?plur(restano,'domanda','domande')+' ancora da aprire':'I pacchetti li hai già tutti: così togli la pubblicità e scrivi le tue domande'}</span>`}${btn(c,all)}</div>
+    <div class="actions"><button class="btn sm" id="shopres">Ripristina acquisti</button></div>`}`;
   $('bk').onclick=()=>go('settings');
   app().querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>N.compra(b.dataset.buy));
-  $('shopres').onclick=async()=>{N.msg=await N.ripristina();if(view==='shop')renderNegozio();};
+  if($('shopres'))$('shopres').onclick=async()=>{N.msg=await N.ripristina();if(view==='shop')renderNegozio();};
   if($('simx'))$('simx').onclick=()=>{N.mie=new Set();N.vinti={};N.salva();N.msg='';saveMem();renderNegozio();};
   if($('shopre'))$('shopre').onclick=()=>{N.caricaPrezzi();renderNegozio();};
 }
@@ -125,7 +127,7 @@ function renderNegozio(){
 const Banner={
   on:false,
   mostra(){
-    if(this.on||CONFIG.soloUnisciti||Negozio.premium())return; // chi ha «Tutto il Sapere» non vede pubblicità
+    if(this.on||CONFIG.beta||CONFIG.soloUnisciti||Negozio.premium())return; // chi ha «Tutto il Sapere» non vede pubblicità
     this.on=true;
     if(window.Nativo){Nativo.banner(CONFIG.bannerAdMob,h=>{document.body.style.setProperty('--ad',(this.on?h:0)+'px');});return;}
     const d=document.createElement('div');d.id='adprova';d.textContent='Spazio del banner pubblicitario';document.body.appendChild(d);document.body.style.setProperty('--ad','60px');

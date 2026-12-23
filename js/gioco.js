@@ -976,12 +976,12 @@ function renderSettings(){
     <div class="setrow"><div class="t"><b>Domande già viste</b><small>Il gioco evita di riproporle finché non le hai viste tutte (<span id="seencnt">${fmtN(seen.size)}</span> finora su ${fmtN(playQ().length+BW.length)})</small></div><button class="btn sm" id="sseen">Azzera</button></div>
     <div class="setrow" style="flex-wrap:wrap"><div class="t"><b>Backup</b><small>Salva su file i tuoi pacchetti, lo storico e le impostazioni, o ripristinali su un altro dispositivo</small></div>
       <div style="display:flex;gap:6px"><button class="btn sm" id="sexp">Scarica backup</button><label class="btn sm" style="cursor:pointer">Ripristina<input type="file" id="simp" accept=".json" class="hidden"></label></div></div>
-    <div class="setrow"><div class="t"><b>Le tue domande</b><small>${Negozio.premium()?'Aggiungi pacchetti scritti da te':'Scrivi e gioca le tue domande: incluso in Tutto il Sapere'}</small></div><button class="btn sm" id="sbank">${Negozio.premium()?'Apri':I('lucchetto')+' Sblocca'}</button></div>
-    <div class="setrow"><div class="t"><b>Acquisti</b><small>Se hai cambiato telefono, ritrovi i pacchetti comprati con lo stesso account Google Play. Non serve registrarsi</small></div><button class="btn sm" id="sres">Ripristina acquisti</button></div>
-    <div class="setrow"><div class="t"><b>Privacy</b><small>Quali dati usa il gioco e quali la pubblicità</small></div><a class="btn sm" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${CONFIG.paginaPrivacy}">Leggi</a></div>
-    ${window.Nativo&&!Negozio.premium()?'<div class="setrow"><div class="t"><b>Scelte sulla pubblicità</b><small>Cambia il consenso dato per gli annunci</small></div><button class="btn sm" id="sads">Modifica</button></div>':''}
+    ${CONFIG.beta?'':`<div class="setrow"><div class="t"><b>Le tue domande</b><small>${Negozio.premium()?'Aggiungi pacchetti scritti da te':'Scrivi e gioca le tue domande: incluso in Tutto il Sapere'}</small></div><button class="btn sm" id="sbank">${Negozio.premium()?'Apri':I('lucchetto')+' Sblocca'}</button></div>
+    <div class="setrow"><div class="t"><b>Acquisti</b><small>Se hai cambiato telefono, ritrovi i pacchetti comprati con lo stesso account Google Play. Non serve registrarsi</small></div><button class="btn sm" id="sres">Ripristina acquisti</button></div>`}
+    <div class="setrow"><div class="t"><b>Privacy</b><small>${CONFIG.beta?'Quali dati usa il gioco':'Quali dati usa il gioco e quali la pubblicità'}</small></div><a class="btn sm" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${CONFIG.paginaPrivacy}">Leggi</a></div>
+    ${window.Nativo&&!CONFIG.beta&&!Negozio.premium()?'<div class="setrow"><div class="t"><b>Scelte sulla pubblicità</b><small>Cambia il consenso dato per gli annunci</small></div><button class="btn sm" id="sads">Modifica</button></div>':''}
     <p class="muted" id="smsg" style="min-height:20px"></p>
-    <p class="muted" style="font-size:13px">Il gioco funziona anche offline. Serve internet solo per collegare altri telefoni e per gli acquisti.</p>
+    <p class="muted" style="font-size:13px">Il gioco funziona anche offline. Serve internet solo per le sfide online${CONFIG.beta?' e':','} per collegare altri telefoni${CONFIG.beta?'':' e per gli acquisti'}.</p>
   </div>`;
   const sm=t=>{$('smsg').textContent=t;};
   $('snd').onclick=()=>{LS.set('ds_sound',!LS.get('ds_sound',true));renderSettings();sfx('ok');};
@@ -989,8 +989,8 @@ function renderSettings(){
   $('sshop').onclick=()=>go('shop');$('snick').onclick=()=>go('nick');
   if($('sgg'))$('sgg').onclick=()=>Profilo.giochi(true).then(()=>{if(view==='settings')renderSettings();}).catch(()=>sm('Accesso a Play Giochi non riuscito.'));
   if($('sads'))$('sads').onclick=()=>Nativo.sceltePubblicita().catch(()=>sm('Al momento non ci sono scelte da modificare.'));
-  $('sbank').onclick=()=>go('bank');
-  $('sres').onclick=async()=>{sm('Controllo gli acquisti…');sm(await Negozio.ripristina());};
+  if($('sbank'))$('sbank').onclick=()=>go('bank');
+  if($('sres'))$('sres').onclick=async()=>{sm('Controllo gli acquisti…');sm(await Negozio.ripristina());};
   $('sexp').onclick=async()=>{
     const data={app:'duello-del-sapere',v:1,pezzi:Negozio.vinti,date:new Date().toISOString(),packs,hist:LS.get('ds_hist',[]),seen:[...seen],names:LS.get('ds_names',null),setups:Object.fromEntries(Object.keys(MODES).map(m=>[m,LS.get('ds_setup_'+m,null)]))};
     const nome='duello-del-sapere-backup-'+new Date().toISOString().slice(0,10)+'.json';

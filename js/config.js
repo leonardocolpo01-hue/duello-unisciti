@@ -1,5 +1,9 @@
 /* ===== IMPOSTAZIONI DELL'APP: qui si cambia quasi tutto ===== */
 const CONFIG={
+  // BETA: con true spariscono prezzi, acquisti e pubblicità (i pacchetti si aprono solo giocando).
+  // Prima di metterlo a false: stato di commerciante aggiornato in Play Console, prodotti creati, codici AdMob veri,
+  // e togliere la riga AD_ID con tools:node="remove" da AndroidManifest.xml
+  beta:true,
   // Pagina che si apre inquadrando il QR (cartella sito/, senza domande, pubblicata su GitHub Pages)
   paginaUnisciti:'https://leonardocolpo01-hue.github.io/duello-unisciti/',
   paginaPrivacy:'https://leonardocolpo01-hue.github.io/duello-unisciti/privacy.html',
