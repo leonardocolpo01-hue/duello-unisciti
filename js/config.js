@@ -4,6 +4,8 @@ const CONFIG={
   // Prima di metterlo a false: stato di commerciante aggiornato in Play Console, prodotti creati, codici AdMob veri,
   // e togliere la riga AD_ID con tools:node="remove" da AndroidManifest.xml
   beta:true,
+  versione:'1.1.0',
+  finto:false, // lo accende solo la modalità sviluppatore: negozio completo con acquisti finti
   // Pagina che si apre inquadrando il QR (cartella sito/, senza domande, pubblicata su GitHub Pages)
   paginaUnisciti:'https://leonardocolpo01-hue.github.io/duello-unisciti/',
   paginaPrivacy:'https://leonardocolpo01-hue.github.io/duello-unisciti/privacy.html',

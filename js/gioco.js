@@ -105,10 +105,10 @@ $('exitBtn').onclick=()=>{
   setTimeout(()=>{delete $('exitBtn').dataset.sure;$('exitBtn').textContent='Esci dalla partita';},3000);
 };
 function setInGame(on){if(window.Nativo)Nativo.schermoAcceso(on);document.body.classList.toggle('ingame',on);$('exitBtn').classList.toggle('hidden',!on);}
-function go(v,arg){document.body.classList.remove('primo');Banner.togli();if(typeof Online!=='undefined')Online.chiudi();if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;stopTimer();closeOv();window.onkeydown=null;
-  const tab=v==='setup'?'home':v==='bank'||v==='shop'||v==='nick'?'settings':v==='join'||v==='online'?'home':v;
+function go(v,arg){document.body.classList.remove('primo');Banner.togli();if(typeof Online!=='undefined'){Online.chiudi();if(v!=='online')Online.lascia();if(v!=='nick')Online.daNick=false;}if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;stopTimer();closeOv();window.onkeydown=null;
+  const tab=v==='setup'?'home':v==='bank'||v==='shop'||v==='nick'||v==='dev'?'settings':v==='join'?'home':v;
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
-  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(); else if(v==='nick')renderNick();
+  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(arg); else if(v==='nick')renderNick(); else if(v==='dev')renderDev();
   window.scrollTo(0,0);
 }
 
@@ -119,7 +119,7 @@ function renderHome(){
   app().innerHTML=`
   <div class="caro" id="caro" tabindex="0" aria-label="Modalità di gioco">${K.map(k=>{const m=MODES[k],s=SOLO.includes(k);return `<article class="mcard" data-m="${k}" style="--m:${TINTE[k][0]};--mb:${TINTE[k][1]}">
     <div class="art">${arte(k)}</div><h2>${m.name}</h2><span class="tag">${m.tag}</span><p>${m.desc}</p>
-    <div class="mbtn">${s?`<button class="btn big" data-a="solo">${I('solo')} Da solo</button>`:`<button class="btn big" data-a="online">${I('mondo')} Online</button>`}<button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn" data-a="unisciti">${I('entra')} Unisciti con un codice</button></div></article>`;}).join('')}</div>
+    <div class="mbtn">${s?`<button class="btn big" data-a="solo">${I('solo')} Da solo</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn" data-a="unisciti">${I('entra')} Unisciti</button>`:`<button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn largo" data-a="unisciti">${I('entra')} Unisciti</button>`}</div></article>`;}).join('')}</div>
   <div class="caronav"><button class="btn sm" id="cp" aria-label="Modalità precedente">${I('indietro')}</button><div class="dots">${K.map((k,i)=>`<button data-d="${i}" aria-label="${MODES[k].name}"></button>`).join('')}</div><button class="btn sm" id="cn" aria-label="Modalità successiva">${I('avanti')}</button></div>
   <p class="stat" style="text-align:center">${fmtN(allQ().length)} domande e ${fmtN(allW().length)} parole aperte</p>`;
   const C=$('caro'),cards=[...C.children];
@@ -131,7 +131,7 @@ function renderHome(){
   C.onkeydown=e=>{if(e.target!==C)return;if(e.key==='ArrowRight'){e.preventDefault();vai(cur+1);}if(e.key==='ArrowLeft'){e.preventDefault();vai(cur-1);}};
   $('cp').onclick=()=>vai(cur-1);$('cn').onclick=()=>vai(cur+1);
   app().querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>vai(+b.dataset.d));
-  cards.forEach((c,i)=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{segna(i);const a=b.dataset.a;if(a==='unisciti')go('join');else if(a==='online')go('online');else go('setup',{m:c.dataset.m,solo:a==='solo'});}));
+  cards.forEach((c,i)=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{segna(i);const a=b.dataset.a;if(a==='unisciti')go('join');else if(a==='online')go('online',c.dataset.m);else go('setup',{m:c.dataset.m,solo:a==='solo'});}));
 }
 
 /* ================== TRASPORTO MESSAGGI (MQTT su WebSocket, più server pubblici) ================== */
@@ -980,12 +980,15 @@ function renderSettings(){
     <div class="setrow"><div class="t"><b>Acquisti</b><small>Se hai cambiato telefono, ritrovi i pacchetti comprati con lo stesso account Google Play. Non serve registrarsi</small></div><button class="btn sm" id="sres">Ripristina acquisti</button></div>`}
     <div class="setrow"><div class="t"><b>Privacy</b><small>${CONFIG.beta?'Quali dati usa il gioco':'Quali dati usa il gioco e quali la pubblicità'}</small></div><a class="btn sm" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${CONFIG.paginaPrivacy}">Leggi</a></div>
     ${window.Nativo&&!CONFIG.beta&&!Negozio.premium()?'<div class="setrow"><div class="t"><b>Scelte sulla pubblicità</b><small>Cambia il consenso dato per gli annunci</small></div><button class="btn sm" id="sads">Modifica</button></div>':''}
+    ${window.renderDev?`<button class="btn sm" id="sver">Area sviluppatore</button>`:''}
+    <p class="muted" style="font-size:14px">Versione ${CONFIG.versione}${CONFIG.beta?' beta':''}${CONFIG.finto?' · acquisti finti':''}</p>
     <p class="muted" id="smsg" style="min-height:20px"></p>
     <p class="muted" style="font-size:13px">Il gioco funziona anche offline. Serve internet solo per le sfide online${CONFIG.beta?' e':','} per collegare altri telefoni${CONFIG.beta?'':' e per gli acquisti'}.</p>
   </div>`;
   const sm=t=>{$('smsg').textContent=t;};
   $('snd').onclick=()=>{LS.set('ds_sound',!LS.get('ds_sound',true));renderSettings();sfx('ok');};
   $('sseen').onclick=()=>{seen=new Set();LS.set('ds_rst',Date.now());saveMem();renderSettings();sm('Fatto: tutte le domande tornano disponibili.');};
+  if(window.renderDev)$('sver').onclick=()=>go('dev');
   $('sshop').onclick=()=>go('shop');$('snick').onclick=()=>go('nick');
   if($('sgg'))$('sgg').onclick=()=>Profilo.giochi(true).then(()=>{if(view==='settings')renderSettings();}).catch(()=>sm('Accesso a Play Giochi non riuscito.'));
   if($('sads'))$('sads').onclick=()=>Nativo.sceltePubblicita().catch(()=>sm('Al momento non ci sono scelte da modificare.'));
@@ -1119,6 +1122,6 @@ document.addEventListener('keydown',e=>{
   e.stopPropagation();
 },true);
 (()=>{const j=new URLSearchParams(location.search).get('join');if(j){history.replaceState(null,'',location.pathname);go('join',j.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4));}else go('home');})();
-window.tornaHome=()=>{if(view==='home'||view==='benvenuto')return false;go(view==='bank'||view==='shop'||view==='nick'?'settings':'home');return true;};
+window.tornaHome=()=>{if(view==='online'&&Online.modo&&!Online.fase){go('online');return true;}if(view==='home'||view==='benvenuto')return false;go(view==='bank'||view==='shop'||view==='nick'||view==='dev'?'settings':'home');return true;};
 Negozio.avvia();
 if(typeof Profilo!=='undefined')addEventListener('load',()=>Profilo.avvia());

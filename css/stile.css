@@ -259,7 +259,14 @@ body.ingame .tabbar{display:none}
 .mbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mbtn .btn{min-height:50px;background:#ffffff1a;border-color:transparent;padding:10px 8px}
 .mbtn .big{background:var(--m);color:#0b1020;font-weight:800;font-size:16.500px}
-.mbtn .big:only-of-type,.mbtn .big:nth-last-child(2):first-child,.mbtn .btn:last-child{grid-column:1/-1}
+.mbtn .largo{grid-column:1/-1}
+.conta{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 12px;color:var(--txt);font-size:15.5px}.panel>h2+.conta{justify-content:flex-start}
+.conta i{width:10px;height:10px;border-radius:50%;background:#22c55e;flex:none}.conta.hidden{display:none}
+.olista{display:grid;gap:10px;margin-top:14px}
+.olista button{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:0;border-radius:16px;background:var(--mb);color:var(--txt);text-align:left}
+.olista .oic{color:var(--m);display:grid}.olista .ot{flex:1}.olista .ot b{display:block;font-size:17px}.olista .ot small{color:#d5dbf2;font-size:14px}.olista .ot small b{display:inline;font-size:14px;color:#4ade80}
+.info2{color:#d5dbf2;margin:12px 0 0}.info2 b{color:#4ade80}.vs .tag,.panel>.tag{color:var(--muted);font-weight:700}
+.vfbtns .scelto{outline:3px solid #fff}.vfbtns button:disabled:not(.scelto){opacity:.45}
 .caronav{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:10px}
 .dots{display:flex}.dots button{border:none;background:none;width:26px;height:32px;display:grid;place-items:center;padding:0}
 .dots button::before{content:"";width:9px;height:9px;border-radius:9px;background:var(--line);transition:width .2s}
