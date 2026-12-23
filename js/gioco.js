@@ -18,6 +18,9 @@ const BQ=RAWQ.map((r,i)=>({id:'b'+i,d:r[0],c:r[1],q:r[2],a:[r[3],r[4],r[5],r[6]]
 Negozio.segnaGratis(BQ);
 const BW=RAWW.map((r,i)=>({id:'w'+i,d:r[0],c:r[1],w:r[2],clue:r[3]}));
 let packs=LS.get('ds_packs',[]); // {id,name,type:'q'|'w',active,created,items}
+// nickname scelto nel profilo (la pagina web per unirsi non ha profilo)
+const mioNome=()=>typeof Profilo!=='undefined'?Profilo.nick():'';
+const tocca=p=>G.P.length===1?'Tocca a te':`Tocca a ${p.name}`;
 const miei=()=>Negozio.premium()?packs:[]; // i pacchetti scritti dall'utente contano solo con «Tutto il Sapere»
 function packCat(p){return '★ '+p.name;}
 // domande giocabili: base gratuita + pacchetti acquistati
@@ -49,7 +52,7 @@ const IDB={p:null,open(){return this.p||(this.p=new Promise((ok,ko)=>{try{const 
   async get(k){try{const db=await this.open();return await new Promise(ok=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined);});}catch(e){return undefined;}},
   async set(k,v){try{const db=await this.open();db.transaction('kv','readwrite').objectStore('kv').put(v,k);}catch(e){}}};
 let _svT=0;
-function saveMem(nosync){clearTimeout(_svT);_svT=0;const a=[...seen];LS.set('ds_seen',a);IDB.set('mem',{seen:a,hist:LS.get('ds_hist',[]),rst:LS.get('ds_rst',0),hrst:LS.get('ds_hrst',0),pezzi:Negozio.vinti});}
+function saveMem(nosync){if(typeof Profilo!=='undefined')Profilo.nuvola();clearTimeout(_svT);_svT=0;const a=[...seen];LS.set('ds_seen',a);IDB.set('mem',{seen:a,hist:LS.get('ds_hist',[]),rst:LS.get('ds_rst',0),hrst:LS.get('ds_hrst',0),pezzi:Negozio.vinti});}
 function markSeen(id){seen.add(id);if(!_svT)_svT=setTimeout(saveMem,300);}
 addEventListener('pagehide',()=>{if(_svT)saveMem();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&_svT)saveMem();});
@@ -102,15 +105,16 @@ $('exitBtn').onclick=()=>{
   setTimeout(()=>{delete $('exitBtn').dataset.sure;$('exitBtn').textContent='Esci dalla partita';},3000);
 };
 function setInGame(on){if(window.Nativo)Nativo.schermoAcceso(on);document.body.classList.toggle('ingame',on);$('exitBtn').classList.toggle('hidden',!on);}
-function go(v,arg){Banner.togli();if(typeof Online!=='undefined')Online.chiudi();if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;stopTimer();closeOv();window.onkeydown=null;
-  const tab=v==='setup'?'home':v==='bank'||v==='shop'?'settings':v==='join'||v==='online'?'home':v;
+function go(v,arg){document.body.classList.remove('primo');Banner.togli();if(typeof Online!=='undefined')Online.chiudi();if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;stopTimer();closeOv();window.onkeydown=null;
+  const tab=v==='setup'?'home':v==='bank'||v==='shop'||v==='nick'?'settings':v==='join'||v==='online'?'home':v;
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
-  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline();
+  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(); else if(v==='nick')renderNick();
   window.scrollTo(0,0);
 }
 
 /* ================== HOME: una modalità per scheda, si scorre a destra e a sinistra ================== */
 function renderHome(){
+  if(!CONFIG.soloUnisciti&&!mioNome())return renderBenvenuto();
   const K=Object.keys(MODES);let cur=Math.max(0,K.indexOf(LS.get('ds_mode','quiz')));
   app().innerHTML=`
   <div class="caro" id="caro" tabindex="0" aria-label="Modalità di gioco">${K.map(k=>{const m=MODES[k],s=SOLO.includes(k);return `<article class="mcard" data-m="${k}" style="--m:${TINTE[k][0]};--mb:${TINTE[k][1]}">
@@ -191,8 +195,8 @@ function newPlayer(name,remote){return{name:String(name).slice(0,16),remote:!!re
 function recolor(){ROOM.players.forEach((p,i)=>p.color=COLORS[i%COLORS.length]);}
 function resetStats(p){Object.assign(p,{score:0,ok:0,ko:0,vflog:[],life:{f:true,a:true,s:true},level:0,out:false,status:'',done:0,vfDone:false});}
 function ensureRoom(mode,solo){
-  if(!ROOM&&solo){ROOM={mode,players:[newPlayer(LS.get('ds_pad',{}).name||'Tu',false)],net:null,solo:true};recolor();}
-  if(!ROOM){ROOM={mode,players:[],net:null};LS.get('ds_locals',LS.get('ds_names',['Giocatore 1','Giocatore 2'])).slice(0,MAXP).forEach(n=>ROOM.players.push(newPlayer(n,false)));recolor();}
+  if(!ROOM&&solo){ROOM={mode,players:[newPlayer(mioNome()||'Tu',false)],net:null,solo:true};recolor();}
+  if(!ROOM){ROOM={mode,players:[],net:null};LS.get('ds_locals',LS.get('ds_names',[mioNome()||'Giocatore 1','Giocatore 2'])).slice(0,MAXP).forEach(n=>ROOM.players.push(newPlayer(n,false)));recolor();}
   ROOM.mode=mode;
 }
 function saveLocals(){if(ROOM.solo)return;LS.set('ds_locals',ROOM.players.filter(p=>!p.remote).map(p=>p.name));}
@@ -458,7 +462,7 @@ quiz:()=>({
   ask(){
     const p=G.P[G.turn];clearTimeout(G.autoT);
     G.mc=mcNew(diffForStep(p.done,G.S.n,G.S.diff));G.pts=G.mc.cur.q.d*10;G.mc.E.turn=G.turn;G.mc.E.pts=G.pts;G.phase='answer';G.active=G.turn;G.stealer=-1;bump();
-    setMsg(`Tocca a ${p.name}${p.remote?' (risponde dal telefono)':''}`,'info');
+    setMsg(`${tocca(p)}${p.remote?' (risponde dal telefono)':''}`,'info');
     tStart(G.S.time,()=>this.answer(-1));upd();
   },
   input(i,a){
@@ -522,7 +526,7 @@ scalata:()=>({
   ask(){
     const p=G.P[G.turn];clearTimeout(G.autoT);
     G.mc=mcNew(p.level<5?1:p.level<10?2:3);Object.assign(G.mc.E,{turn:G.turn,level:p.level+1,pts:STEPS[p.level]});G.phase='answer';G.active=G.turn;bump();
-    setMsg(`Tocca a ${p.name} · gradino ${p.level+1} per ${fmtN(STEPS[p.level])} punti`,'info');
+    setMsg(`${tocca(p)} · gradino ${p.level+1} per ${fmtN(STEPS[p.level])} punti`,'info');
     tStart(G.S.time,()=>this.answer(-1));upd();
   },
   input(i,a){if(G.phase!=='answer'||i!==G.turn)return;
@@ -571,7 +575,7 @@ parola:()=>({
     G.w={it,W:norm(it.w),rev:[0],pot:100,state:''};window.__word=G.w.W;
     G.w.E=hLog({type:'word',p:G.turn,clue:it.clue,word:G.w.W,cat:it.c,d:it.d,guesses:[],hints:0,gain:0,end:''});
     G.qText=it.clue;G.cat=it.c+' · '+DLAB[it.d];G.phase='guess';G.active=G.turn;bump();G.focusGs=true;
-    setMsg(`Tocca a ${p.name}${p.remote?' (scrive dal telefono)':''}`,'info');
+    setMsg(`${tocca(p)}${p.remote?' (scrive dal telefono)':''}`,'info');
     tStart(G.S.time,()=>this.finish(false,`Tempo scaduto! Era: ${G.w.W}.`));upd();
   },
   input(i,a){if(G.phase!=='guess'||i!==G.turn)return;if(a.t==='guess')this.guess(a.text);if(a.t==='hint')this.hint();if(a.t==='pass')this.finish(false,`Passo. Era: ${G.w.W}.`);},
@@ -673,7 +677,7 @@ vf:()=>({
   localIntro(){
     if(G.li>=G.loc.length)return endGame();
     const i=G.loc[G.li];G.phase='intro';G.active=i;bump();G.qText='';setMsg('','');upd();
-    overlay(`<h2>${I('vf',28)} Tocca a ${esc(G.P[i].name)}</h2><p class="muted">${G.S.time} secondi sul dispositivo principale.<br><span class="kbd">←</span>/<span class="kbd">F</span> falso · <span class="kbd">→</span>/<span class="kbd">V</span> vero</p><div class="actions"><button class="btn pri big" id="spgo">Via!</button></div>`);
+    overlay(`<h2>${I('vf',28)} ${esc(tocca(G.P[i]))}</h2><p class="muted">${G.S.time} secondi sul dispositivo principale.<br><span class="kbd">←</span>/<span class="kbd">F</span> falso · <span class="kbd">→</span>/<span class="kbd">V</span> vero</p><div class="actions"><button class="btn pri big" id="spgo">Via!</button></div>`);
     $('spgo').onclick=()=>{closeOv();this.localRun(i);};
   },
   localRun(i){
@@ -728,7 +732,7 @@ function recapHTML(hist,players,unitPts){
   const tag=(t,cls)=>`<span class="tg ${cls||''}">${t}</span>`;
   return hist.map(e=>{
     if(e.type==='mc'){
-      const head=[`#${e.n}`,e.round?`Domanda ${e.round}`:'',e.turn>=0?`tocca a ${nm(e.turn)}`:'per tutti',esc(e.cat),DLAB[e.d],e.level?`gradino ${e.level} (${fmtN(e.pts)} pt)`:e.pts?`${e.pts} pt`:''].filter(Boolean).join(' · ');
+      const head=[`#${e.n}`,e.round?`Domanda ${e.round}`:'',players.length<2?'':e.turn>=0?`tocca a ${nm(e.turn)}`:'per tutti',esc(e.cat),DLAB[e.d],e.level?`gradino ${e.level} (${fmtN(e.pts)} pt)`:e.pts?`${e.pts} pt`:''].filter(Boolean).join(' · ');
       const opts=e.opts.map((t,k)=>{
         const who=(e.att||[]).filter(a=>a.k===k).map(a=>`${tag((a.ok?'✓ ':'✗ ')+esc(players[a.p]?players[a.p].name:'?'),a.ok?'okt':'kot')}`).join('');
         const aud=e.aud&&e.aud[k]!=null&&!(e.gone||[]).includes(k)?tag(I('pubblico')+' '+e.aud[k]+'%','mut'):'';
@@ -741,7 +745,7 @@ function recapHTML(hist,players,unitPts){
     }
     if(e.type==='word'){
       const end=e.end==='win'?`<span class="ok">✓ Indovinata</span> · <b>+${e.gain} punti</b>`:e.end==='pass'?'<span class="ko">Ha passato</span>':'<span class="ko">Tempo scaduto</span>';
-      return `<div class="rc-card"><div class="rc-h">#${e.n} · Completa la parola · tocca a ${nm(e.p)} · ${esc(e.cat)} · ${DLAB[e.d]}</div>
+      return `<div class="rc-card"><div class="rc-h">#${e.n} · Completa la parola${players.length<2?'':` · tocca a ${nm(e.p)}`} · ${esc(e.cat)} · ${DLAB[e.d]}</div>
         <div class="rc-q">Indizio: «${esc(e.clue)}»</div>
         <div class="rc-l"><div>Parola giusta: <b class="ok">${esc(e.word)}</b> (${e.word.length} lettere)</div>
         <div>Tentativi: ${e.guesses.length?e.guesses.map(g=>`<span class="tg ${g===e.word?'okt':'kot'}">${esc(g)}</span>`).join(' '):'<span class="mut">nessuno</span>'}</div>
@@ -808,7 +812,7 @@ let PAD=null;
 function padId(){let id='';try{id=sessionStorage.getItem('ds_padid')||'';}catch(e){}if(!id){id='p'+Date.now().toString(36)+rnd(1e9).toString(36);try{sessionStorage.setItem('ds_padid',id);}catch(e){}}return id;}
 function renderJoin(code){
   view='join';
-  const last=LS.get('ds_pad',{code:'',name:LS.get('ds_names',['Giocatore'])[0]});
+  const last=LS.get('ds_pad',{code:'',name:mioNome()||LS.get('ds_names',['Giocatore'])[0]});
   if(code)last.code=code;
   app().innerHTML=`${CONFIG.soloUnisciti?'':`<button class="back" id="bk">${I('indietro')} Modalità</button>`}<div class="panel" style="max-width:460px;margin:0 auto">
     <h2>${I('entra',28)} Unisciti a una partita</h2>
@@ -965,6 +969,8 @@ function renderSettings(){
   const sound=LS.get('ds_sound',true);
   app().innerHTML=`<div class="panel">
     <h2>${I('opzioni',28)} Opzioni</h2>
+    <div class="setrow"><div class="t"><small>Nickname</small><b style="font-size:19px">${esc(mioNome())}</b></div><button class="btn sm" id="snick">Cambia</button></div>
+    ${window.Nativo&&Profilo.gg.attivo?`<div class="setrow"><div class="t"><b>Google Play Giochi</b><small>${Profilo.gg.entrato?`Connesso${Profilo.gg.nome?' come '+esc(Profilo.gg.nome):''}. Pezzi e nickname sono salvati nel tuo account`:'Accedi per ritrovare pezzi e nickname se cambi telefono'}</small></div>${Profilo.gg.entrato?I('ok',26):'<button class="btn sm" id="sgg">Accedi</button>'}</div>`:''}
     <button class="shopcta" id="sshop">${I('pacchetti',34)}<span><b>Pacchetti di domande</b><small>${Negozio.tutto()?'Li hai aperti tutti':`${CONFIG.pacchetti.filter(p=>Negozio.ha(p.id)).length} completi su ${CONFIG.pacchetti.length}. Si aprono giocando`}</small></span>${I('avanti')}</button>
     <div class="setrow"><div class="t"><b>Suoni</b><small>Effetti per risposte giuste, sbagliate e prenotazioni</small></div><button class="btn sm" id="snd">${sound?I('audio')+' Attivi':I('muto')+' Disattivati'}</button></div>
     <div class="setrow"><div class="t"><b>Domande già viste</b><small>Il gioco evita di riproporle finché non le hai viste tutte (<span id="seencnt">${fmtN(seen.size)}</span> finora su ${fmtN(playQ().length+BW.length)})</small></div><button class="btn sm" id="sseen">Azzera</button></div>
@@ -980,7 +986,8 @@ function renderSettings(){
   const sm=t=>{$('smsg').textContent=t;};
   $('snd').onclick=()=>{LS.set('ds_sound',!LS.get('ds_sound',true));renderSettings();sfx('ok');};
   $('sseen').onclick=()=>{seen=new Set();LS.set('ds_rst',Date.now());saveMem();renderSettings();sm('Fatto: tutte le domande tornano disponibili.');};
-  $('sshop').onclick=()=>go('shop');
+  $('sshop').onclick=()=>go('shop');$('snick').onclick=()=>go('nick');
+  if($('sgg'))$('sgg').onclick=()=>Profilo.giochi(true).then(()=>{if(view==='settings')renderSettings();}).catch(()=>sm('Accesso a Play Giochi non riuscito.'));
   if($('sads'))$('sads').onclick=()=>Nativo.sceltePubblicita().catch(()=>sm('Al momento non ci sono scelte da modificare.'));
   $('sbank').onclick=()=>go('bank');
   $('sres').onclick=async()=>{sm('Controllo gli acquisti…');sm(await Negozio.ripristina());};
@@ -1112,5 +1119,6 @@ document.addEventListener('keydown',e=>{
   e.stopPropagation();
 },true);
 (()=>{const j=new URLSearchParams(location.search).get('join');if(j){history.replaceState(null,'',location.pathname);go('join',j.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4));}else go('home');})();
-window.tornaHome=()=>{if(view==='home')return false;go(view==='bank'||view==='shop'?'settings':'home');return true;};
+window.tornaHome=()=>{if(view==='home'||view==='benvenuto')return false;go(view==='bank'||view==='shop'||view==='nick'?'settings':'home');return true;};
 Negozio.avvia();
+if(typeof Profilo!=='undefined')addEventListener('load',()=>Profilo.avvia());

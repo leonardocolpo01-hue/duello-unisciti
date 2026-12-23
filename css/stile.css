@@ -286,3 +286,9 @@ body .wrap{padding-bottom:calc(40px + var(--ad))}
 @keyframes onda{from{box-shadow:0 0 0 0 #ff5d8366}to{box-shadow:0 0 0 26px #ff5d8300}}
 .score .pl{opacity:1}.score .pl .n span{overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.cerchi{animation:none}}
+
+/* profilo */
+body.primo .tabbar{display:none}
+.benv{max-width:460px;margin:0 auto;text-align:center}.benv .art svg{width:150px}.benv .f,.regole{text-align:left}
+.regole{margin-top:12px;font-size:14px;color:var(--muted)}.regole summary{cursor:pointer;min-height:32px}.regole p{margin:4px 0 0}
+.modera{margin-top:6px}.modera .btn{font-weight:500;color:var(--muted)}

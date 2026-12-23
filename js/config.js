@@ -34,6 +34,8 @@ const CONFIG={
     {id:'pack_sport',ic:'sport',nome:'Sport',desc:'Campioni, squadre, Olimpiadi e record.',cat:['Sport'],prezzoProva:'1,99 €'},
     {id:'pack_cultura',ic:'cultura',nome:'Mitologia e cultura generale',desc:'Miti, cucina, monete, feste e curiosità.',cat:['Mitologia e cultura generale'],prezzoProva:'1,99 €'},
   ],
+  // Nickname: cambi gratuiti e prodotto (ripetibile) per quelli successivi
+  cambiNomeGratis:3, cambioNome:{id:'cambio_nome',prezzoProva:'0,20 €'},
   completo:{id:'tutto_il_sapere',nome:'Tutto il Sapere',desc:'Tutti i 14 pacchetti, niente pubblicità e la possibilità di aggiungere domande scritte da te.',prezzoProva:'9,99 €'},
   soloUnisciti:true
 };
