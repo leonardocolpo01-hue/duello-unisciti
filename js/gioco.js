@@ -803,7 +803,7 @@ function endGame(){
   netPublish();
   const premi=Negozio.guadagna(giuste(H)); saveMem();
   const unit=G.mode==='buzzer'||G.mode==='vf'?'':' pt';
-  const title=G.P.length===1?`Hai fatto ${fmtN(top)}${unit}!`:winners.length>1?`Pari tra ${listIt(winners.map(x=>esc(x.p.name)))}`:`${I('coppa',30)} Vince ${esc(winners[0].p.name)}!`;
+  const title=G.P.length===1?`Hai fatto ${fmtN(top)}${unit}!`:winners.length>1?`Pari tra ${listIt(winners.map(x=>esc(x.p.name)))}`:`${COPPA} Vince ${esc(winners[0].p.name)}!`;
   app().innerHTML=`<div class="panel" style="text-align:center"><h2>${title}</h2><p class="muted" style="margin:0">${MODES[G.mode].name}</p>
     <div class="rank" style="max-width:560px;margin:14px auto">${R.map((x,k)=>`<div class="${x.p.score===top?'w':''}"><span class="pos">${k+1}</span>${dot(x.p)}<span class="nm">${esc(x.p.name)}</span><small class="muted">${x.p.ok}✓ ${x.p.ko}✗</small><b>${fmtN(x.p.score)}${unit}</b></div>`).join('')}</div>
     <div class="actions"><button class="btn pri" id="again">Rivincita</button><button class="btn" id="toroom">Torna alla sala</button></div></div>
@@ -942,7 +942,7 @@ function renderPad(){
   }
   else if(u.kind==='vf')body=`<div class="panel" style="text-align:center"><p>Hai finito il tuo turno! Punteggio: <b>${PAD.vf?PAD.vf.score:0}</b></p></div>`;
   else if(u.kind==='end'){
-    body=`<div class="panel" style="text-align:center"><h2>${u.winners.length>1?'Pari: '+u.winners.map(esc).join(', '):I('coppa',30)+' Vince '+esc(u.winners[0])+'!'}</h2>
+    body=`<div class="panel" style="text-align:center"><h2>${u.winners.length>1?'Pari: '+u.winners.map(esc).join(', '):COPPA+' Vince '+esc(u.winners[0])+'!'}</h2>
       <div class="rank">${u.rank.map((x,k)=>`<div><span class="pos">${k+1}</span>${dot(x)}<span class="nm">${esc(x.name)}</span>${x.ok!=null?`<small class="muted">${x.ok}✓ ${x.ko}✗</small>`:''}<b>${fmtN(x.score)}</b></div>`).join('')}</div><p class="muted">Aspetta la rivincita dal dispositivo principale.</p></div>${PAD.premi?premiHTML(PAD.premi):''}
       ${u.recap&&u.recap.length?`<div class="panel" style="margin-top:12px"><h2>${I('elenco',26)} Le tue domande</h2><div>${recapHTML(u.recap,st.players)}</div></div>`:''}`;
   }
@@ -1060,7 +1060,7 @@ function renderHistory(){
   app().innerHTML=`<div class="panel"><h2>${I('coppa',28)} Classifica e storico</h2>
     ${h.length?`${top.length?`<div class="rank">${top.map(([n,v],i)=>`<div class="${i?'':'w'}"><span class="pos">${i+1}</span><span class="nm">${esc(n)}</span><b>${v===1?'1 vittoria':v+' vittorie'}</b></div>`).join('')}</div>`:''}
     <h3 class="ptit">Partite giocate</h3><p class="muted" style="margin:0 0 10px">Tocca una partita per rivedere domande e risposte.</p>
-    <div class="plista">${h.map(g=>{const m=modoDi(g.mode);return `<button data-p="${+g.t}" style="--m:${TINTE[m.k][0]};--mb:${TINTE[m.k][1]}"><span class="oic">${I(MODES[m.k].ic,26)}</span><span class="ot"><b>${esc(m.nome)}</b><small>${giornoOra(g.t)}${m.dove?', '+m.dove:''}</small><span class="ris">${g.p.map((x,i)=>`<span class="${g.w===i?'v':''}">${esc(x[0])} ${fmtN(x[1])}</span>`).join('')}</span></span>${I('avanti')}</button>`;}).join('')}</div>
+    <div class="plista">${h.map(g=>{const m=modoDi(g.mode);return `<button data-p="${+g.t}" style="--m:${TINTE[m.k][0]};--mb:${TINTE[m.k][1]}"><span class="oic">${I3(m.k,54)}</span><span class="ot"><b>${esc(m.nome)}</b><small>${giornoOra(g.t)}${m.dove?', '+m.dove:''}</small><span class="ris">${g.p.map((x,i)=>`<span class="${g.w===i?'v':''}">${esc(x[0])} ${fmtN(x[1])}</span>`).join('')}</span></span>${I('avanti')}</button>`;}).join('')}</div>
     <div class="actions"><button class="btn danger sm" id="clr">Cancella storico</button></div>`
     :'<p class="muted">Ancora nessuna partita giocata su questo dispositivo.</p>'}</div>`;
   app().querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>go('partita',+b.dataset.p));
@@ -1069,7 +1069,7 @@ function renderHistory(){
 function renderPartita(t){
   const g=LS.get('ds_hist',[]).find(x=>x.t===t);if(!g)return go('history');
   const d=Storia.tutte()[t],m=modoDi(g.mode);tinta(m.k);
-  app().innerHTML=`<button class="back" id="bk">${I('indietro')} Classifica e storico</button><div class="panel"><h2>${I(MODES[m.k].ic,28)} ${esc(m.nome)}</h2><p class="muted" style="margin:0">${giornoOra(g.t)}${m.dove?', '+m.dove:''}</p>
+  app().innerHTML=`<button class="back" id="bk">${I('indietro')} Classifica e storico</button><div class="panel"><h2>${I3(m.k,54)} ${esc(m.nome)}</h2><p class="muted" style="margin:0">${giornoOra(g.t)}${m.dove?', '+m.dove:''}</p>
     <div class="rank">${g.p.map((x,i)=>({x,i})).sort((a,b)=>b.x[1]-a.x[1]).map(({x,i},k)=>`<div class="${g.w===i?'w':''}"><span class="pos">${k+1}</span><span class="nm">${esc(x[0])}</span><b>${fmtN(x[1])}</b></div>`).join('')}</div></div>
     ${d&&d.h&&d.h.length?recapBlock(d.h,d.g,'rcs'):'<div class="panel" style="margin-top:14px"><p class="muted" style="margin:0">Le domande di questa partita non ci sono: si salvano dalla versione 1.3.0, per le ultime 40 partite.</p></div>'}`;
   $('bk').onclick=()=>go('history');if(d&&d.h&&d.h.length)wireRecap(d.h,d.g,'rcs');
