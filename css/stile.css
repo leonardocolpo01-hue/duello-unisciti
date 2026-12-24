@@ -358,3 +358,11 @@ h2{font-size:26px;line-height:1.15}.logo{font-size:21px}
 @media (prefers-reduced-motion:reduce){.cor{display:none}.btn,.ans{transition:none}}
 @media (max-width:700px){.gradini span{height:22px}.tools{gap:6px;flex-wrap:nowrap}.tools .btn{padding:8px 9px;font-size:13px;white-space:nowrap}.qbox{padding:20px 16px;min-height:100px}.ans{min-height:56px;padding:11px 14px}.answers{gap:11px;margin-top:13px}.logo{font-size:19px}}
 .pr>div>b{display:inline-block;max-width:calc(100% - 84px)}
+
+/* storico e segnalazioni */
+.ptit{font-family:var(--tit);font-weight:400;font-size:20px;margin:22px 0 4px}
+.plista{display:grid;gap:12px}.plista button{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-radius:18px;background:var(--mb);box-shadow:0 4px 0 #00000059;color:var(--txt);text-align:left}
+.plista button:active{transform:translateY(4px);box-shadow:none}.plista .oic{color:var(--m);display:grid}.plista .ot{flex:1;min-width:0}.plista .ot>b{font-family:var(--tit);font-weight:400;font-size:17px}.plista small{display:block;color:#d5dbf2;font-size:13.5px}
+.ris{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:14.5px;color:#d5dbf2}.ris .v{color:#fff;font-weight:800}
+.problema{display:block;margin:18px auto 0;border:0;background:none;color:var(--muted);font-size:13.5px;min-height:44px;padding:0 12px;text-decoration:underline;text-underline-offset:3px}
+#ovc textarea{width:100%;background:var(--in);border:2px solid var(--line);border-radius:14px;padding:12px;color:var(--txt);font:inherit}

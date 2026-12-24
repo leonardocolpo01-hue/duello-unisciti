@@ -108,9 +108,9 @@ function setInGame(on){if(window.Nativo)Nativo.schermoAcceso(on);document.body.c
 // colori della modalità per tutta la partita
 function tinta(k){const co=document.querySelector('.cor');if(co)co.remove();const s=document.body.style,t=TINTE[k];if(t){s.setProperty('--m',t[0]);s.setProperty('--mb',t[1]);}else{s.removeProperty('--m');s.removeProperty('--mb');}}
 function go(v,arg){document.body.classList.remove('primo');Banner.togli();if(typeof Online!=='undefined'){Online.chiudi();if(v!=='online')Online.lascia();if(v!=='nick')Online.daNick=false;}if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;tinta(v==='setup'?arg&&arg.m||arg:v==='online'?arg:'');stopTimer();closeOv();window.onkeydown=null;
-  const tab=v==='setup'?'home':v==='bank'||v==='shop'||v==='nick'||v==='dev'||v==='info'?'settings':v==='join'?'home':v;
+  const tab=v==='setup'?'home':v==='bank'||v==='shop'||v==='nick'||v==='dev'||v==='info'?'settings':v==='join'?'home':v==='partita'?'history':v;
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
-  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(arg); else if(v==='nick')renderNick(); else if(v==='info')renderInfo(); else if(v==='dev')renderDev();
+  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(arg); else if(v==='nick')renderNick(); else if(v==='info')renderInfo(); else if(v==='partita')renderPartita(arg); else if(v==='dev')renderDev();
   window.scrollTo(0,0);
 }
 
@@ -332,11 +332,15 @@ function netMsg(d){
   if(!p.online){p.online=true;refreshAny();}
   if(d.t==='ping')return;
   const i=P.indexOf(p); if(view!=='game'||!G)return;
+  // il telefono ripete il comando finché non vede la conferma: ognuno vale una volta sola
+  if(d.id){const L=p.fatti=p.fatti||[];if(L.includes(d.id)){netSend(p,{t:'st',st:stateFor(i)});return;}if(d.bw!==G.bw){Diario.nota('comando vecchio',{g:i,t:d.t,bw:d.bw,ora:G.bw});netSend(p,{t:'st',st:stateFor(i)});return;}L.push(d.id);if(L.length>30)L.shift();p.ack=d.id;}
   if(d.bw!==G.bw)return;
-  G.input(i,d);
+  Diario.nota('ricevo',{g:i,t:d.t,bw:d.bw,f:G.phase});
+  G.input(i,d);if(d.id&&G&&view==='game')netSend(p,{t:'st',st:stateFor(i)});
 }
+let _nst=0;const nst=()=>_nst=Math.max(_nst+1,Date.now()); // numero d'ordine: gli stati in ritardo si scartano
 function stateFor(i){
-  const base={me:i,mode:ROOM.mode,title:MODES[ROOM.mode].name,players:ROOM.players.map(p=>({name:p.name,color:p.color,score:p.score||0,out:!!p.out,sub:G&&G.sub?G.sub(p):''}))};
+  const base={n:nst(),ack:ROOM.players[i].ack||'',me:i,mode:ROOM.mode,title:MODES[ROOM.mode].name,players:ROOM.players.map(p=>({name:p.name,color:p.color,score:p.score||0,out:!!p.out,sub:G&&G.sub?G.sub(p):''}))};
   if(view!=='game'||!G)return Object.assign(base,{phase:'lobby',bw:-1,ui:{kind:'wait',text:'Sei dentro! Aspetta che la partita inizi.'}});
   return Object.assign(base,{phase:G.phase,bw:G.bw,active:G.active!=null?G.active:-1,q:G.qText||'',cat:G.cat||'',msg:G.msg||'',msgc:G.msgc||'',tl:tLeft(),ui:G.ui(i)});
 }
@@ -347,7 +351,7 @@ function netPublish(){
 }
 
 /* ================== MOTORE DI GIOCO ================== */
-function startGame(mode,S){Banner.togli();tinta(mode);
+function startGame(mode,S){Diario.partita=ROOM.net?ROOM.net.code:'';Diario.nota('partita',{m:mode,g:ROOM.players.length,tel:ROOM.players.filter(p=>p.remote).length,tempo:S.time});Banner.togli();tinta(mode);
   setInGame(true); view='game';
   ROOM.players.forEach(resetStats);
   G={mode,S,P:ROOM.players,used:new Set(),hist:[],bw:0,phase:'',active:null,msg:'',msgc:'',catF:x=>!S.cats.length||S.cats.includes(x.c)};
@@ -792,7 +796,7 @@ function endGame(){
     recap:H.filter(e=>involves(e,i)||e.turn===-1&&G.mode==='buzzer').slice(-40)});
   G.render=()=>{};
   const hist=LS.get('ds_hist',[]);
-  hist.unshift({t:Date.now(),mode:G.mode,p:G.P.map(p=>[p.name,p.score]),w:winners.length===1?winners[0].i:-1});
+  const ora=Date.now();Storia.salva(ora,players,H);hist.unshift({t:ora,mode:G.mode,p:G.P.map(p=>[p.name,p.score]),w:winners.length===1?winners[0].i:-1});
   LS.set('ds_hist',hist.slice(0,60)); saveMem();
   netPublish();
   const premi=Negozio.guadagna(giuste(H)); saveMem();
@@ -837,7 +841,7 @@ function renderJoin(code){
 function padStop(){if(PAD){clearInterval(PAD.helloT);clearInterval(PAD.pingT);clearInterval(PAD.tmr);if(PAD.vf){clearInterval(PAD.vf.T);clearInterval(PAD.vf.askT);}try{PAD.bus&&PAD.bus.close();}catch(e){}PAD=null;}}
 function startPad(code,name){
   cleanupOnline(); setInGame(true); view='pad';
-  const pad=PAD={code,name,pid:padId(),st:null,bw:-1,shown:0,sent:{},sel:-1,status:'Collegamento ai server…',vf:null,lastSt:0,t0:Date.now()};
+  Diario.partita=code;Diario.nota('telefono collegato',code);const pad=PAD={code,name,pid:padId(),st:null,bw:-1,shown:0,sent:{},sel:-1,status:'Collegamento ai server…',vf:null,lastSt:0,t0:Date.now()};
   pad.base=TOPIC_BASE+code;
   pad.bus=new Bus((t,o)=>{if(PAD===pad&&t===pad.base+'/p/'+pad.pid)padMsg(o);},ok=>{if(PAD!==pad)return;if(ok&&!pad.st){pad.status=`Collegato. Cerco la sala ${code}…`;renderPad();sendHello();}});
   pad.bus.subscribe(pad.base+'/p/'+pad.pid);
@@ -859,16 +863,30 @@ function padMsg(d){
   if(d.t==='reject'){pad.status=d.why||'Non puoi entrare.';pad.st=null;pad.rejected=true;renderPad();return;}
   if(d.t==='vfq'){const v=pad.vf;if(v&&v.running&&!v.cur&&d.token===v.token&&Array.isArray(d.items)&&d.items.length){clearInterval(v.askT);v.map=new Map(d.items.map(x=>[String(x[0]),{id:String(x[0]),d:+x[1],c:String(x[2]),q:String(x[3]),a:x.slice(4,8).map(String)}]));v.ids=[...v.map.keys()];padVfNext();padVfRender();}return;}
   if(d.t!=='st'||!d.st)return;
-  const st=d.st; pad.lastSt=Date.now(); const hadStatus=!!pad.status; pad.status='';
-  const same=pad.st&&JSON.stringify(pad.st)===JSON.stringify(st);
-  if(st.bw!==pad.bw){pad.bw=st.bw;pad.shown=performance.now();pad.sel=-1;pad.sent={};
+  const st=d.st;
+  if(st.n&&pad.n&&st.n<pad.n){Diario.nota('stato in ritardo',{bw:st.bw,ora:pad.bw});return;}pad.n=st.n||0;
+  pad.lastSt=Date.now(); const hadStatus=!!pad.status; pad.status='';
+  const netto=x=>JSON.stringify({...x,n:0,tl:0,ack:0}),same=pad.st&&netto(pad.st)===netto(st); // il tempo che passa non fa ridisegnare
+  if(pad.coda&&(st.ack===pad.coda.id||st.bw!==pad.coda.bw)){Diario.nota(st.ack===pad.coda.id?'confermato':'turno passato',pad.coda.m.t);pad.coda=null;}
+  if(st.bw!==pad.bw){Diario.nota('stato',{bw:st.bw,f:st.phase,k:(st.ui||{}).kind,can:!!(st.ui||{}).can});pad.bw=st.bw;pad.shown=performance.now();pad.sel=-1;pad.sent={};pad.avviso='';
     const u=st.ui||{};if((u.kind==='mc'&&u.can)||(u.kind==='word'&&u.can))try{navigator.vibrate&&navigator.vibrate([40,40,40]);}catch(e){}}
-  pad.st=st; if(!same)pad.tlAt=Date.now();
+  pad.st=st; pad.tlAt=Date.now();
   if(st.ui&&st.ui.kind==='vf')padVfStart(st.ui);
   else if(pad.vf&&pad.vf.running){clearInterval(pad.vf.T);pad.vf.running=false;}
-  if(!same||hadStatus)renderPad();
+  if(!same||hadStatus)renderPad();else padTimer();
 }
-function padSend(m){if(PAD)PAD.bus.publish(PAD.base+'/up',Object.assign({pid:PAD.pid,bw:PAD.bw},m));}
+// I server possono perdere un messaggio: il comando si ripete finché il tavolo non conferma, poi il telefono si sblocca da solo
+function padSend(m){
+  const pad=PAD;if(!pad)return;const id=Math.random().toString(36).slice(2,10),bw=pad.bw,conferme=pad.st&&pad.st.ack!==undefined;
+  const manda=()=>pad.bus.publish(pad.base+'/up',Object.assign({pid:pad.pid,bw,id},m));
+  Diario.nota('invio',{t:m.t,i:m.i,bw});manda();const c=pad.coda={id,bw,m,n:0};
+  if(!conferme&&!/^(ans|buzz|stop)$/.test(m.t)){pad.coda=null;return;} // tavolo con una versione vecchia: si ripete solo ciò che non fa danni
+  const T=setInterval(()=>{
+    if(PAD!==pad||pad.coda!==c){clearInterval(T);return;}
+    if(++c.n<7){Diario.nota('ripeto',{t:m.t,n:c.n});manda();return;}
+    clearInterval(T);pad.coda=null;Diario.nota('!persa',{t:m.t,bw});pad.sent={};pad.avviso='Risposta non arrivata: riprova.';renderPad();
+  },1100);
+}
 function padTimer(){
   clearInterval(PAD&&PAD.tmr); if(!PAD||!PAD.st||!PAD.st.tl)return;
   const end=PAD.tlAt+PAD.st.tl*1000;
@@ -879,18 +897,20 @@ function padFine(){ // chi gioca dal telefono con l'app vince i suoi pezzi e ved
   const u=PAD&&PAD.st&&PAD.st.ui;
   if(!u||u.kind!=='end'){Banner.togli();return;}
   if(CONFIG.soloUnisciti)return;
-  if(PAD.premiato!==PAD.st.bw+':'+PAD.st.players.map(p=>p.score)){PAD.premiato=PAD.st.bw+':'+PAD.st.players.map(p=>p.score);PAD.premi=Negozio.guadagna(giuste(u.recap||[],PAD.st.me));saveMem();}
+  if(PAD.premiato!==PAD.st.bw+':'+PAD.st.players.map(p=>p.score)){PAD.premiato=PAD.st.bw+':'+PAD.st.players.map(p=>p.score);PAD.premi=Negozio.guadagna(giuste(u.recap||[],PAD.st.me));
+    const ora=Date.now(),h=LS.get('ds_hist',[]),P=PAD.st.players;Storia.salva(ora,P.map(p=>({name:p.name,color:p.color})),u.recap||[]);
+    h.unshift({t:ora,mode:PAD.st.mode,p:P.map(p=>[p.name,p.score]),w:u.winners.length===1?P.findIndex(p=>p.name===u.winners[0]):-1});LS.set('ds_hist',h.slice(0,60));saveMem();}
   Banner.mostra();
 }
 function renderPad(){
-  if(!PAD)return; padFine();
+  if(!PAD)return;if(Dito.premuto()&&$('answers')){clearTimeout(PAD.rt);PAD.rt=setTimeout(renderPad,60);return;} padFine();
   if(PAD.vf&&PAD.vf.running)return padVfRender();
   const st=PAD.st, gs=$('pgs'), keep=gs?gs.value:'';
   const head=`<div class="bar"><span>${I('telefono')} <b>${esc(PAD.name)}</b> · codice <b style="color:var(--acc2)">${PAD.code}</b></span><span class="timer" id="ptmr"></span></div>`;
   if(!st){app().innerHTML=head+`<div class="panel" style="text-align:center"><h2>${I('clessidra',36)}</h2><p class="muted">${esc(PAD.status||'Collegato. In attesa della sala…')}</p><div class="actions"><button class="btn" id="pback">Cambia codice</button></div></div>`;$('pback').onclick=()=>go('join');return;}
   const me=st.me, u=st.ui||{kind:'wait',text:''};
   const board=`<div class="board mini">${st.players.map((p,i)=>`<div class="pl ${i===me?'on':''} ${p.out?'outp':''} ${(st.active===i||(Array.isArray(st.active)&&st.active.includes(i)))?'act':''}" style="--c:${p.color}"><div class="n">${dot(p)}<span>${esc(p.name)}${i===me?' (tu)':''}</span></div><div class="pts">${fmtN(p.score)}</div></div>`).join('')}</div>`;
-  const warn=PAD.status?`<p class="msg ko">${esc(PAD.status)}</p>`:'';
+  const warn=PAD.status||PAD.avviso?`<p class="msg ko">${esc(PAD.status||PAD.avviso)}</p>`:'';
   const msgx=st.msg?`<div class="msg ${st.msgc||'info'}" id="msg">${esc(st.msg)}</div>`:'';
   let body='';
   const ansList=(can)=>`<div class="answers" id="answers" style="grid-template-columns:1fr">${u.opts.map((t,k)=>{const bad=(u.wrong||[]).includes(k),gone=(u.gone||[]).includes(k);
@@ -924,10 +944,10 @@ function renderPad(){
       <div class="rank">${u.rank.map((x,k)=>`<div><span class="pos">${k+1}</span>${dot(x)}<span class="nm">${esc(x.name)}</span>${x.ok!=null?`<small class="muted">${x.ok}✓ ${x.ko}✗</small>`:''}<b>${fmtN(x.score)}</b></div>`).join('')}</div><p class="muted">Aspetta la rivincita dal dispositivo principale.</p></div>${PAD.premi?premiHTML(PAD.premi):''}
       ${u.recap&&u.recap.length?`<div class="panel" style="margin-top:12px"><h2>${I('elenco',26)} Le tue domande</h2><div>${recapHTML(u.recap,st.players)}</div></div>`:''}`;
   }
-  app().innerHTML=head+warn+board+body;
+  app().innerHTML=head+warn+board+body+(u.kind==='wait'||u.kind==='end'?'':Diario.link());
   padTimer();
   document.querySelectorAll('#answers .ans').forEach(b=>b.onclick=()=>{if(!u.can||PAD.sent.ans)return;PAD.sel=+b.dataset.i;renderPad();});
-  if($('pok'))$('pok').onclick=()=>{if(PAD.sel<0||PAD.sent.ans)return;PAD.sent.ans=true;padSend({t:'ans',i:PAD.sel});renderPad();};
+  if($('pok'))$('pok').onclick=()=>{if(PAD.sel<0||PAD.sent.ans)return;PAD.sent.ans=true;PAD.avviso='';padSend({t:'ans',i:PAD.sel});renderPad();};
   if($('pstop'))$('pstop').onclick=()=>{PAD.sent.ans=true;padSend({t:'stop'});renderPad();};
   document.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>{padSend({t:'life',k:b.dataset.life});b.disabled=true;});
   if($('pbz'))$('pbz').onclick=()=>{if(PAD.sent.buzz||!u.can)return;PAD.sent.buzz=true;padSend({t:'buzz',rt:Math.round(performance.now()-PAD.shown)});try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}renderPad();};
@@ -982,6 +1002,7 @@ function renderSettings(){
       <div style="display:flex;gap:6px"><button class="btn sm" id="sexp">Scarica backup</button><label class="btn sm" style="cursor:pointer">Ripristina<input type="file" id="simp" accept=".json" class="hidden"></label></div></div>
     ${CONFIG.beta?'':`<div class="setrow"><div class="t"><b>Le tue domande</b><small>${Negozio.premium()?'Aggiungi pacchetti scritti da te':'Scrivi e gioca le tue domande: incluso in Tutto il Sapere'}</small></div><button class="btn sm" id="sbank">${Negozio.premium()?'Apri':I('lucchetto')+' Sblocca'}</button></div>
     <div class="setrow"><div class="t"><b>Acquisti</b><small>Se hai cambiato telefono, ritrovi i pacchetti comprati con lo stesso account Google Play. Non serve registrarsi</small></div><button class="btn sm" id="sres">Ripristina acquisti</button></div>`}
+    <div class="setrow"><div class="t"><b>Segnala un problema</b><small>Se qualcosa si blocca, invia cosa è successo</small></div><button class="btn sm" data-problema>Segnala</button></div>
     <div class="setrow"><div class="t"><b>Privacy</b><small>${CONFIG.beta?'Quali dati usa il gioco':'Quali dati usa il gioco e quali la pubblicità'}</small></div><a class="btn sm" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${CONFIG.paginaPrivacy}">Leggi</a></div>
     ${window.Nativo&&!CONFIG.beta&&!Negozio.premium()?'<div class="setrow"><div class="t"><b>Scelte sulla pubblicità</b><small>Cambia il consenso dato per gli annunci</small></div><button class="btn sm" id="sads">Modifica</button></div>':''}
     ${window.renderDev?`<button class="btn sm" id="sver">Area sviluppatore</button>`:''}
@@ -1000,7 +1021,7 @@ function renderSettings(){
   if($('sbank'))$('sbank').onclick=()=>go('bank');
   if($('sres'))$('sres').onclick=async()=>{sm('Controllo gli acquisti…');sm(await Negozio.ripristina());};
   $('sexp').onclick=async()=>{
-    const data={app:'duello-del-sapere',v:1,pezzi:Negozio.vinti,date:new Date().toISOString(),packs,hist:LS.get('ds_hist',[]),seen:[...seen],names:LS.get('ds_names',null),setups:Object.fromEntries(Object.keys(MODES).map(m=>[m,LS.get('ds_setup_'+m,null)]))};
+    const data={app:'duello-del-sapere',v:1,pezzi:Negozio.vinti,date:new Date().toISOString(),packs,hist:LS.get('ds_hist',[]),partite:Storia.tutte(),seen:[...seen],names:LS.get('ds_names',null),setups:Object.fromEntries(Object.keys(MODES).map(m=>[m,LS.get('ds_setup_'+m,null)]))};
     const nome='duello-del-sapere-backup-'+new Date().toISOString().slice(0,10)+'.json';
     if(window.Nativo){try{await Nativo.condividiFile(nome,JSON.stringify(data));sm('Backup pronto.');}catch(e){sm('Backup annullato.');}return;}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
@@ -1010,7 +1031,7 @@ function renderSettings(){
     try{const d=JSON.parse(await e.target.files[0].text());if(d.app!=='duello-del-sapere')throw 0;
       const ids=new Set(packs.map(p=>p.id));(d.packs||[]).forEach(p=>{if(!ids.has(p.id))packs.push(p);});savePacksLocal();
       if(d.hist){const h=LS.get('ds_hist',[]);const ts=new Set(h.map(x=>x.t));LS.set('ds_hist',h.concat(d.hist.filter(x=>!ts.has(x.t))).sort((a,b)=>b.t-a.t).slice(0,60));}
-      Negozio.unisciVinti(d.pezzi);
+      Storia.unisci(d.partite);Negozio.unisciVinti(d.pezzi);
       if(Array.isArray(d.seen)){d.seen.forEach(id=>seen.add(id));}saveMem();
       if(d.names)LS.set('ds_names',d.names);
       sm(`Ripristinato: ${(d.packs||[]).length} pacchetti.`);}catch(err){sm('File non valido.');}
@@ -1018,17 +1039,37 @@ function renderSettings(){
 }
 
 /* ================== STORICO ================== */
+// domande e risposte delle ultime 40 partite, su questo telefono; se lo spazio finisce si tolgono le più vecchie
+const Storia={
+  tutte(){return LS.get('ds_partite',{});},
+  scrivi(o){let K=Object.keys(o).sort((a,b)=>b-a).slice(0,40);for(;;){const s=JSON.stringify(Object.fromEntries(K.map(k=>[k,o[k]])));try{if(s.length<1500000){localStorage.setItem('ds_partite',s);return;}}catch(e){}if(!K.length)return;K=K.slice(0,Math.floor(K.length*.7));}},
+  salva(t,g,h){if(CONFIG.soloUnisciti||!h.length)return;const o=this.tutte();o[t]={g,h};this.scrivi(o);},
+  unisci(x){if(x&&typeof x==='object')this.scrivi({...x,...this.tutte()});},
+  svuota(){LS.set('ds_partite',{});}
+};
+const giornoOra=t=>{const d=new Date(t),o=new Date(),g=d.toDateString()===o.toDateString()?'Oggi':new Date(o-864e5).toDateString()===d.toDateString()?'Ieri':d.toLocaleDateString('it-IT',{day:'numeric',month:'short',...(d.getFullYear()===o.getFullYear()?{}:{year:'numeric'})});return `${g}, ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;};
+// «Online · Quiz a punti» oppure la chiave della modalità
+function modoDi(m){const k=MODES[m]?m:Object.keys(MODES).find(x=>String(m).endsWith(MODES[x].name))||'buzzer';return {k,nome:MODES[m]?MODES[m].name:MODES[k]&&String(m).endsWith(MODES[k].name)?MODES[k].name:String(m),dove:/^Online/.test(m)?'online':/^Robot/.test(m)?'contro il robot':''};}
 function renderHistory(){
   const h=LS.get('ds_hist',[]);
-  const wins={}; h.forEach(g=>{if(g.w>=0){const n=g.p[g.w][0];wins[n]=(wins[n]||0)+1;}});
-  const top=Object.entries(wins).sort((x,y)=>y[1]-x[1]);
+  const wins={}; h.forEach(g=>{if(g.w>=0&&g.p[g.w]){const n=g.p[g.w][0];wins[n]=(wins[n]||0)+1;}});
+  const top=Object.entries(wins).sort((x,y)=>y[1]-x[1]).slice(0,10);
   app().innerHTML=`<div class="panel"><h2>${I('coppa',28)} Classifica e storico</h2>
-    ${h.length?`<p class="muted">Vittorie: ${top.map(([n,v])=>`<b style="color:var(--txt)">${esc(n)}</b> ${v}`).join(' · ')||'nessuna'}</p>
-    <table class="hist"><tr><th>Data</th><th>Modalità</th><th>Risultato</th></tr>
-    ${h.map(g=>`<tr><td>${new Date(g.t).toLocaleDateString('it-IT')} ${new Date(g.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</td><td>${MODES[g.mode]?.name||g.mode}</td><td>${g.p.map((x,i)=>`<span style="${g.w===i?'font-weight:800':''}">${esc(x[0])} ${x[1]}</span>`).join(' – ')}</td></tr>`).join('')}</table>
+    ${h.length?`${top.length?`<div class="rank">${top.map(([n,v],i)=>`<div class="${i?'':'w'}"><span class="pos">${i+1}</span><span class="nm">${esc(n)}</span><b>${v===1?'1 vittoria':v+' vittorie'}</b></div>`).join('')}</div>`:''}
+    <h3 class="ptit">Partite giocate</h3><p class="muted" style="margin:0 0 10px">Tocca una partita per rivedere domande e risposte.</p>
+    <div class="plista">${h.map(g=>{const m=modoDi(g.mode);return `<button data-p="${+g.t}" style="--m:${TINTE[m.k][0]};--mb:${TINTE[m.k][1]}"><span class="oic">${I(MODES[m.k].ic,26)}</span><span class="ot"><b>${esc(m.nome)}</b><small>${giornoOra(g.t)}${m.dove?', '+m.dove:''}</small><span class="ris">${g.p.map((x,i)=>`<span class="${g.w===i?'v':''}">${esc(x[0])} ${fmtN(x[1])}</span>`).join('')}</span></span>${I('avanti')}</button>`;}).join('')}</div>
     <div class="actions"><button class="btn danger sm" id="clr">Cancella storico</button></div>`
     :'<p class="muted">Ancora nessuna partita giocata su questo dispositivo.</p>'}</div>`;
-  if($('clr'))$('clr').onclick=()=>{LS.set('ds_hist',[]);LS.set('ds_hrst',Date.now());saveMem();renderHistory();};
+  app().querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>go('partita',+b.dataset.p));
+  if($('clr'))$('clr').onclick=()=>{LS.set('ds_hist',[]);LS.set('ds_hrst',Date.now());Storia.svuota();saveMem();renderHistory();};
+}
+function renderPartita(t){
+  const g=LS.get('ds_hist',[]).find(x=>x.t===t);if(!g)return go('history');
+  const d=Storia.tutte()[t],m=modoDi(g.mode);tinta(m.k);
+  app().innerHTML=`<button class="back" id="bk">${I('indietro')} Classifica e storico</button><div class="panel"><h2>${I(MODES[m.k].ic,28)} ${esc(m.nome)}</h2><p class="muted" style="margin:0">${giornoOra(g.t)}${m.dove?', '+m.dove:''}</p>
+    <div class="rank">${g.p.map((x,i)=>({x,i})).sort((a,b)=>b.x[1]-a.x[1]).map(({x,i},k)=>`<div class="${g.w===i?'w':''}"><span class="pos">${k+1}</span><span class="nm">${esc(x[0])}</span><b>${fmtN(x[1])}</b></div>`).join('')}</div></div>
+    ${d&&d.h&&d.h.length?recapBlock(d.h,d.g,'rcs'):'<div class="panel" style="margin-top:14px"><p class="muted" style="margin:0">Le domande di questa partita non ci sono: si salvano dalla versione 1.3.0, per le ultime 40 partite.</p></div>'}`;
+  $('bk').onclick=()=>go('history');if(d&&d.h&&d.h.length)wireRecap(d.h,d.g,'rcs');
 }
 
 /* ================== LE MIE DOMANDE ================== */
@@ -1127,6 +1168,6 @@ document.addEventListener('keydown',e=>{
   e.stopPropagation();
 },true);
 (()=>{const j=new URLSearchParams(location.search).get('join');if(j){history.replaceState(null,'',location.pathname);go('join',j.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4));}else go('home');})();
-window.tornaHome=()=>{if(view==='online'&&Online.modo&&!Online.fase){go('online');return true;}if(view==='home'||view==='benvenuto')return false;go(view==='bank'||view==='shop'||view==='nick'||view==='dev'||view==='info'&&!Alfa.daVedere()?'settings':'home');return true;};
+window.tornaHome=()=>{if(view==='partita'){go('history');return true;}if(view==='online'&&Online.modo&&!Online.fase){go('online');return true;}if(view==='home'||view==='benvenuto')return false;go(view==='bank'||view==='shop'||view==='nick'||view==='dev'||view==='info'&&!Alfa.daVedere()?'settings':'home');return true;};
 Negozio.avvia();
 if(typeof Profilo!=='undefined')addEventListener('load',()=>Profilo.avvia());
