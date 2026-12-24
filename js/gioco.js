@@ -120,7 +120,7 @@ function renderHome(){
   if(!CONFIG.soloUnisciti&&!mioNome())return renderBenvenuto();
   if(typeof Alfa!=='undefined'&&Alfa.daVedere())return renderInfo();
   const K=Object.keys(MODES);let cur=Math.max(0,K.indexOf(LS.get('ds_mode','quiz')));
-  app().innerHTML=`
+  app().innerHTML=`${typeof Aggiorna!=='undefined'?Aggiorna.fascia():''}
   <div class="caro" id="caro" tabindex="0" aria-label="Modalità di gioco">${K.map(k=>{const m=MODES[k],s=SOLO.includes(k);return `<article class="mcard" data-m="${k}" style="--m:${TINTE[k][0]};--mb:${TINTE[k][1]}">
     <div class="art">${arte(k)}</div><h2>${m.name}</h2><span class="tag">${m.tag}</span><p>${m.desc}</p>
     <div class="mbtn">${s?`<button class="btn big" data-a="solo">${I('solo')} Da solo</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn" data-a="unisciti">${I('entra')} Unisciti</button>`:`<button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn largo" data-a="unisciti">${I('entra')} Unisciti</button>`}</div></article>`;}).join('')}</div>
@@ -994,6 +994,7 @@ function renderSettings(){
   const sound=LS.get('ds_sound',true);
   app().innerHTML=`<div class="panel">
     <h2>${I('opzioni',28)} Opzioni</h2>
+    ${Aggiorna.fascia()}
     <div class="setrow"><div class="t"><small>Nickname</small><b style="font-size:19px">${esc(mioNome())}</b></div><button class="btn sm" id="snick">Cambia</button></div>
     ${window.Nativo&&Profilo.gg.attivo?`<div class="setrow"><div class="t"><b>Google Play Giochi</b><small>${Profilo.gg.entrato?`Connesso${Profilo.gg.nome?' come '+esc(Profilo.gg.nome):''}. Pezzi e nickname sono salvati nel tuo account`:'Accedi per ritrovare pezzi e nickname se cambi telefono'}</small></div>${Profilo.gg.entrato?I('ok',26):'<button class="btn sm" id="sgg">Accedi</button>'}</div>`:''}
     <button class="shopcta" id="sshop">${I('pacchetti',34)}<span><b>Pacchetti di domande</b><small>${Negozio.tutto()?'Li hai aperti tutti':`${CONFIG.pacchetti.filter(p=>Negozio.ha(p.id)).length} completi su ${CONFIG.pacchetti.length}. Si aprono giocando`}</small></span>${I('avanti')}</button>
