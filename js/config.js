@@ -4,9 +4,9 @@ const CONFIG={
   // Prima di metterlo a false: stato di commerciante aggiornato in Play Console, prodotti creati, codici AdMob veri,
   // e togliere la riga AD_ID con tools:node="remove" da AndroidManifest.xml
   beta:true,
-  versione:'1.6.0',
+  versione:'1.7.0',
   finto:false, // lo accende solo la modalità sviluppatore: negozio completo con acquisti finti
-  // Pagina che si apre inquadrando il QR (cartella sito/, senza domande, pubblicata su GitHub Pages)
+  // Gioco nel browser e pagina che si apre inquadrando il QR (cartella sito/, solo domande gratuite, pubblicata su GitHub Pages)
   paginaUnisciti:'https://leonardocolpo01-hue.github.io/duello-unisciti/',
   email:'colpoautomazioni@gmail.com',
   paginaPrivacy:'https://leonardocolpo01-hue.github.io/duello-unisciti/privacy.html',
@@ -15,7 +15,15 @@ const CONFIG={
   server:[{url:'wss://broker.hivemq.com:8884/mqtt'},{url:'wss://broker.emqx.io:8084/mqtt'},{url:'wss://test.mosquitto.org:8081'}],
   // Sfide online con sconosciuti: incolla qui la configurazione del tuo progetto Firebase, compresa databaseURL.
   // Finché è null si può giocare solo contro il robot. (Questi codici non sono segreti: proteggono le regole in firebase/regole.json)
-  firebase:null,
+  firebase:{
+    apiKey:'AIzaSyDFi2-SUdDlaPo3SnqwL2Migl67AVjMM24',
+    authDomain:'duello-del-sapere.firebaseapp.com',
+    databaseURL:'https://duello-del-sapere-default-rtdb.europe-west1.firebasedatabase.app',
+    projectId:'duello-del-sapere',
+    storageBucket:'duello-del-sapere.firebasestorage.app',
+    messagingSenderId:'438830492128',
+    appId:'1:438830492128:web:cc8bbcfe9f45cc14c42385'
+  },
   // Domande gratuite per ogni categoria (divise tra facili, medie e difficili)
   gratisPerCategoria:105,
   // Pacchetti vinti giocando: in quanti pezzi è diviso ognuno e quante risposte giuste vale un pezzo
@@ -44,5 +52,7 @@ const CONFIG={
   // Nickname: cambi gratuiti e prodotto (ripetibile) per quelli successivi
   cambiNomeGratis:3, cambioNome:{id:'cambio_nome',prezzoProva:'0,20 €'},
   completo:{id:'tutto_il_sapere',nome:'Tutto il Sapere',desc:'Tutti i 14 pacchetti, niente pubblicità e la possibilità di aggiungere domande scritte da te.',prezzoProva:'9,99 €'},
-  soloUnisciti:true
+  soloUnisciti:false,
+  // Versione per browser (iPhone, computer, TV): la accende crea-sito.sh. Contiene solo le domande gratuite, niente pacchetti né acquisti
+  web:true
 };

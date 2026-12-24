@@ -7,13 +7,13 @@ const Ripresa={
   /* ---- partita sul tavolo (da soli o in gruppo): si riparte dalla domanda in corso, o dalla prossima se era già chiusa ---- */
   foto(poi){
     if(!G||!ROOM)return;const g={};Object.entries(G).forEach(([k,v])=>{if(typeof v!=='function'&&!['mc','bz','w','vf','P','S','used','_ri','autoT','active'].includes(k))g[k]=v;});
-    this.salva({tipo:'tavolo',poi,mode:G.mode,S:G.S,solo:ROOM.solo,P:G.P,g,used:[...G.used],code:ROOM.net?ROOM.net.code:''});
+    this.salva({tipo:'tavolo',poi,mode:G.mode,S:G.S,solo:ROOM.solo,tv:ROOM.tv,P:G.P,g,used:[...G.used],code:ROOM.net?ROOM.net.code:''});
   },
   scelta(id){if(this.d&&this.d.tipo==='tavolo'&&G&&G.mode!=='vf')this.salva({...this.d,id,P:G.P});},
   aggancia(){['ask','localIntro','remoteRun'].forEach(k=>{const f=G[k];if(typeof f==='function')G[k]=function(){if(!(k==='localIntro'&&G.li>=G.loc.length))Ripresa.foto(k);return f.apply(G,arguments);};});},
   tavolo(r){
-    cleanupOnline();ROOM={mode:r.mode,solo:r.solo,players:r.P,net:null,S:r.S};r.P.forEach(p=>{if(p.remote){p.online=false;p.seen=0;}});
-    setInGame(true);view='game';tinta(r.mode);
+    cleanupOnline();ROOM={mode:r.mode,solo:r.solo,tv:r.tv,players:r.P,net:null,S:r.S};r.P.forEach(p=>{if(p.remote){p.online=false;p.seen=0;}});
+    Schermo.tv(r.tv);setInGame(true);view='game';tinta(r.mode);
     G={mode:r.mode,S:r.S,P:r.P,catF:x=>!r.S.cats.length||r.S.cats.includes(x.c)};
     Object.assign(G,MODEDEF[r.mode](),r.g,{used:new Set(r.used),active:null,bw:(r.g.bw||0)+100,_ri:r.poi==='ask'?r.id:null});
     this.aggancia();if(r.code)netOpen(r.code);G[r.poi]();window.scrollTo(0,0);
@@ -23,7 +23,7 @@ const Ripresa={
     const r=this.d;this.pronta=true;if(!r||!r.tipo)return;const min=(Date.now()-r.t)/60000,j=window._join||'';
     if(j&&!(r.tipo==='telefono'&&r.code===j))return;
     if(CONFIG.soloUnisciti&&r.tipo!=='telefono'){this.togli();return;}
-    if(typeof Profilo!=='undefined'&&!Profilo.nick())return;
+    if(r.tipo!=='telefono'&&!Profilo.nick())return;
     Diario.nota('rientro',{tipo:r.tipo,min:Math.round(min)});
     try{
       if(r.tipo==='telefono'&&min<45){startPad(r.code,r.name,r.pid);return;}

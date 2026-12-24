@@ -27,6 +27,7 @@ const Negozio={
   domande(id,da,a){let n=0;const T=this.quante[id]||0;for(let i=da;i<a;i++)n+=Math.floor(T/CONFIG.pezzi)+(i<T%CONFIG.pezzi?1:0);return n;},
   // risposte: {categoria: punti}. Restituisce cosa è cambiato, dal più interessante
   guadagna(risposte){
+    if(CONFIG.web)return []; // nel browser non ci sono pacchetti
     const per={};Object.entries(risposte).forEach(([c,n])=>{const p=this.packDi(c);if(p&&n>0)per[p]=(per[p]||0)+n;});
     const out=[];
     Object.entries(per).forEach(([id,n])=>{

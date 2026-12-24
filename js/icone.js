@@ -24,6 +24,7 @@ const ICO={
   mondo:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-4.500 5-4.500 13 0 18M12 3c4.500 5 4.500 13 0 18"/>',
   robot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M1.800 13v3M22.200 13v3M9.500 16.500h5"/><circle class="f" cx="12" cy="3.200" r="1.500"/><circle class="f" cx="9" cy="12.700" r="1.400"/><circle class="f" cx="15" cy="12.700" r="1.400"/>',
   lucchetto:'<rect x="4.500" y="10.500" width="15" height="10.500" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/><circle class="f" cx="12" cy="15.700" r="1.600"/>',
+  tv:'<rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 20.5h8"/><path class="f" d="m10.300 7.500 4.500 3-4.500 3z"/>',
   piu:'<path d="M12 4.500v15M4.500 12h15"/>',
   pacchetti:'<path d="M3.500 8 12 3.500 20.500 8v8.500L12 21l-8.500-4.500z"/><path d="M3.500 8 12 12.500 20.500 8M12 12.500V21"/>',
   stella:'<path class="f" d="m12 2.800 2.800 5.900 6.400.8-4.700 4.400 1.200 6.400L12 17.200l-5.700 3.100 1.200-6.400L2.800 9.500l6.400-.8z"/>',

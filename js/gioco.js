@@ -14,8 +14,9 @@ function closeOv(){$('ov').classList.add('hidden');}
 const ovOpen=()=>!$('ov').classList.contains('hidden');
 
 /* ================== BANCA DOMANDE ================== */
-const BQ=RAWQ.map((r,i)=>({id:'b'+i,d:r[0],c:r[1],q:r[2],a:[r[3],r[4],r[5],r[6]]}));
+const BQ=RAWQ.map((r,i)=>({id:'b'+(r[7]==null?i:r[7]),d:r[0],c:r[1],q:r[2],a:[r[3],r[4],r[5],r[6]]}));
 Negozio.segnaGratis(BQ);
+const BO=BQ.filter(q=>Negozio.gratis.has(q.id)); // sfide online: solo le gratuite, così app e browser pescano dallo stesso elenco
 const BW=RAWW.map((r,i)=>({id:'w'+i,d:r[0],c:r[1],w:r[2],clue:r[3]}));
 let packs=LS.get('ds_packs',[]); // {id,name,type:'q'|'w',active,created,items}
 // nickname scelto nel profilo (la pagina web per unirsi non ha profilo)
@@ -105,13 +106,13 @@ $('exitBtn').onclick=()=>{
   $('exitBtn').dataset.sure=1;$('exitBtn').textContent='Confermi? Tocca di nuovo';
   setTimeout(()=>{delete $('exitBtn').dataset.sure;$('exitBtn').textContent='Esci dalla partita';},3000);
 };
-function setInGame(on){if(window.Nativo)Nativo.schermoAcceso(on);document.body.classList.toggle('ingame',on);$('exitBtn').classList.toggle('hidden',!on);}
+function setInGame(on){Schermo.acceso(on);document.body.classList.toggle('ingame',on);$('exitBtn').classList.toggle('hidden',!on);}
 // colori della modalità per tutta la partita
 function tinta(k){const co=document.querySelector('.cor');if(co)co.remove();const s=document.body.style,t=TINTE[k];if(t){s.setProperty('--m',t[0]);s.setProperty('--mb',t[1]);}else{s.removeProperty('--m');s.removeProperty('--mb');}}
-function go(v,arg){if(typeof Ripresa!=='undefined')Ripresa.togli();document.body.classList.remove('primo');Banner.togli();if(typeof Online!=='undefined'){Online.chiudi();if(v!=='online')Online.lascia();if(v!=='nick')Online.daNick=false;}if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;tinta(v==='setup'?arg&&arg.m||arg:v==='online'?arg:'');stopTimer();closeOv();window.onkeydown=null;
+function go(v,arg){Schermo.tv(false);if(typeof Ripresa!=='undefined')Ripresa.togli();document.body.classList.remove('primo');Banner.togli();if(typeof Online!=='undefined'){Online.chiudi();if(v!=='online')Online.lascia();if(v!=='nick')Online.daNick=false;}if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;tinta(v==='setup'?arg&&arg.m||arg:v==='online'?arg:'');stopTimer();closeOv();window.onkeydown=null;
   const tab=v==='setup'?'home':v==='bank'||v==='shop'||v==='nick'||v==='dev'||v==='info'?'settings':v==='join'?'home':v==='partita'?'history':v;
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
-  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(arg); else if(v==='nick')renderNick(); else if(v==='info')renderInfo(); else if(v==='partita')renderPartita(arg); else if(v==='dev')renderDev();
+  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='tv')renderTV(arg); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(arg); else if(v==='nick')renderNick(); else if(v==='info')renderInfo(); else if(v==='partita')renderPartita(arg); else if(v==='dev')renderDev();
   window.scrollTo(0,0);
 }
 
@@ -120,10 +121,10 @@ function renderHome(){
   if(!CONFIG.soloUnisciti&&!mioNome())return renderBenvenuto();
   if(typeof Alfa!=='undefined'&&Alfa.daVedere())return renderInfo();
   const K=Object.keys(MODES);let cur=Math.max(0,K.indexOf(LS.get('ds_mode','quiz')));
-  app().innerHTML=`${typeof Aggiorna!=='undefined'?Aggiorna.fascia():''}
+  app().innerHTML=`${typeof Aggiorna!=='undefined'?Aggiorna.fascia():''}${Schermo.consiglio()}
   <div class="caro" id="caro" tabindex="0" aria-label="Modalità di gioco">${K.map(k=>{const m=MODES[k],s=SOLO.includes(k);return `<article class="mcard" data-m="${k}" style="--m:${TINTE[k][0]};--mb:${TINTE[k][1]}">
     <div class="art">${arte(k)}</div><h2>${m.name}</h2><span class="tag">${m.tag}</span><p>${m.desc}</p>
-    <div class="mbtn">${s?`<button class="btn big" data-a="solo">${I('solo')} Da solo</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn" data-a="unisciti">${I('entra')} Unisciti</button>`:`<button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn largo" data-a="unisciti">${I('entra')} Unisciti</button>`}</div></article>`;}).join('')}</div>
+    <div class="mbtn">${s?`<button class="btn big" data-a="solo">${I('solo')} Da solo</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn" data-a="unisciti">${I('entra')} Unisciti</button>`:`<button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn largo" data-a="unisciti">${I('entra')} Unisciti</button>`}<button class="tvb" data-a="tv">${I('tv',24)}<span><b>Sulla TV con i telefoni</b></span>${I('avanti')}</button></div></article>`;}).join('')}</div>
   <div class="caronav"><button class="btn sm" id="cp" aria-label="Modalità precedente">${I('indietro')}</button><div class="dots">${K.map((k,i)=>`<button data-d="${i}" aria-label="${MODES[k].name}"></button>`).join('')}</div><button class="btn sm" id="cn" aria-label="Modalità successiva">${I('avanti')}</button></div>
   <p class="stat" style="text-align:center">${fmtN(allQ().length)} domande e ${fmtN(allW().length)} parole aperte</p>`;
   const C=$('caro'),cards=[...C.children];
@@ -135,7 +136,7 @@ function renderHome(){
   C.onkeydown=e=>{if(e.target!==C)return;if(e.key==='ArrowRight'){e.preventDefault();vai(cur+1);}if(e.key==='ArrowLeft'){e.preventDefault();vai(cur-1);}};
   $('cp').onclick=()=>vai(cur-1);$('cn').onclick=()=>vai(cur+1);
   app().querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>vai(+b.dataset.d));
-  cards.forEach((c,i)=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{segna(i);const a=b.dataset.a;if(a==='unisciti')go('join');else if(a==='online')go('online',c.dataset.m);else go('setup',{m:c.dataset.m,solo:a==='solo'});}));
+  cards.forEach((c,i)=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{segna(i);const a=b.dataset.a;if(a==='unisciti')go('join');else if(a==='online')go('online',c.dataset.m);else if(a==='tv')Schermo.grande()?go('setup',{m:c.dataset.m,tv:true}):go('tv',c.dataset.m);else go('setup',{m:c.dataset.m,solo:a==='solo'});}));
 }
 
 /* ================== TRASPORTO MESSAGGI (MQTT su WebSocket, più server pubblici) ================== */
@@ -198,7 +199,8 @@ let ROOM=null; // {mode, players:[], net:{...}|null}
 function newPlayer(name,remote){return{name:String(name).slice(0,16),remote:!!remote,pid:'',seen:0,online:!remote,color:'#888'};}
 function recolor(){ROOM.players.forEach((p,i)=>p.color=COLORS[i%COLORS.length]);}
 function resetStats(p){Object.assign(p,{score:0,ok:0,ko:0,vflog:[],life:{f:true,a:true,s:true},level:0,out:false,status:'',done:0,vfDone:false});}
-function ensureRoom(mode,solo){
+function ensureRoom(mode,solo,tv){
+  if(!ROOM&&tv)ROOM={mode,players:[],net:null,tv:true};
   if(!ROOM&&solo){ROOM={mode,players:[newPlayer(mioNome()||'Tu',false)],net:null,solo:true};recolor();}
   if(!ROOM){ROOM={mode,players:[],net:null};LS.get('ds_locals',LS.get('ds_names',[mioNome()||'Giocatore 1','Giocatore 2'])).slice(0,MAXP).forEach(n=>ROOM.players.push(newPlayer(n,false)));recolor();}
   ROOM.mode=mode;
@@ -216,9 +218,9 @@ function tTick(){const el=$('tmr');const l=tLeft();document.querySelectorAll('.r
 function tStart(sec,cb){tStop();if(!sec){tTick();return;}T.end=Date.now()+sec*1000;T.cb=cb;T.id=setInterval(tTick,250);tTick();}
 
 /* ================== SALA (impostazioni + giocatori + telefoni) ================== */
-function renderSetup(a){renderRoom(a&&a.m||ROOM&&ROOM.mode||'quiz',a&&a.solo);}
-function renderRoom(mode,solo){tinta(mode);
-  Banner.togli();ensureRoom(mode,solo);LS.set('ds_mode',mode); view='setup'; setInGame(false); G=null; window.onkeydown=null;
+function renderSetup(a){renderRoom(a&&a.m||ROOM&&ROOM.mode||'quiz',a&&a.solo,a&&a.tv);if(ROOM.tv&&!ROOM.net)netOpen();}
+function renderRoom(mode,solo,tv){tinta(mode);
+  Banner.togli();ensureRoom(mode,solo,tv);Schermo.tv(ROOM.tv);LS.set('ds_mode',mode); view='setup'; setInGame(false); G=null; window.onkeydown=null;
   const m=MODES[mode], isWord=mode==='parola', cats=catsOf(isWord?allW():allQ());
   const S=Object.assign({n:mode==='parola'?8:10,diff:mode==='quiz'||mode==='parola'?'prog':'mix',time:mode==='parola'?60:mode==='vf'?60:30,steal:true,target:7,read:'auto',cats:[]},LS.get('ds_setup_'+mode,{}));
   S.cats=S.cats.filter(c=>cats.includes(c));
@@ -242,16 +244,16 @@ function renderRoom(mode,solo){tinta(mode);
   app().innerHTML=`
   <button class="back" id="bk">${I('indietro')} Modalità</button>
   <div class="tabs roombar" style="margin-bottom:12px">${Object.entries(MODES).filter(([k])=>!ROOM.solo||SOLO.includes(k)).map(([k,x])=>`<button data-mode="${k}" class="${k===mode?'on':''}">${I(x.ic)} ${x.name}</button>`).join('')}</div>
-  <div class="grid roomgrid">
-    <div class="panel">
-      <h2>${I(m.ic,28)} ${m.name}</h2><p class="muted" style="margin-top:0">${m.desc}</p>
+  <div class="grid roomgrid ${ROOM.tv?'tvroom':''}">
+    ${ROOM.tv?'<div class="panel" id="roomPlayers"></div><details class="panel"><summary>Impostazioni di '+esc(m.name)+'</summary>':`<div class="panel">
+      <h2>${I(m.ic,28)} ${m.name}</h2><p class="muted" style="margin-top:0">${m.desc}</p>`}
       ${O}
       <div class="f"><label>Categorie <span class="muted">(nessuna = tutte)</span></label>
         <div class="chips" id="cats">${cats.map(c=>`<button class="chip ${S.cats.includes(c)?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
-    </div>
-    <div class="panel ${ROOM.solo?'hidden':''}" id="roomPlayers"></div>
+    ${ROOM.tv?'</details>':`</div>
+    <div class="panel ${ROOM.solo?'hidden':''}" id="roomPlayers"></div>`}
   </div>
-  <div class="actions"><button class="btn pri big" id="go">Inizia la partita</button></div>`;
+  <div class="actions"><button class="btn pri big" id="go">Inizia la partita</button>${ROOM.tv&&document.fullscreenEnabled&&!window.Nativo?'<button class="btn big" data-pieno>Schermo intero</button>':''}</div>`;
   app().querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>renderRoom(b.dataset.mode));
   app().querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     sg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
@@ -267,18 +269,18 @@ function renderRoomPlayers(){
   const el=$('roomPlayers'); if(!el||!ROOM)return;
   const P=ROOM.players, N=ROOM.net, url=N&&N.code?joinURL(N.code):'';
   const min=minP();
-  el.innerHTML=`<h2>${I('gruppo',28)} Giocatori <span class="muted" style="font-size:16px">${P.length}/${MAXP}</span></h2>
+  if(ROOM.tv)el.innerHTML=salaTV(P,N,url,min);else el.innerHTML=`<h2>${I('gruppo',28)} Giocatori <span class="muted" style="font-size:16px">${P.length}/${MAXP}</span></h2>
     <div class="packs" style="margin:10px 0">${P.map((p,i)=>`<div class="pack">${dot(p)}<div class="grow"><b>${esc(p.name)}</b><small>${p.remote?(p.online?'col suo telefono':'telefono disconnesso'):'su questo dispositivo'}</small></div><button class="btn sm danger" data-rm="${i}">Togli</button></div>`).join('')||'<p class="muted">Nessun giocatore.</p>'}</div>
     ${P.length<MAXP?`<div class="guess" style="justify-content:flex-start"><input id="addn" maxlength="16" placeholder="Nome di chi gioca da qui" style="text-transform:none;letter-spacing:0;font-size:16px;flex:1;min-width:160px"><button class="btn" id="addb">Aggiungi</button></div>`:''}
     <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
-    ${!N?`<p class="muted" style="margin-top:0">Chi ha un telefono può giocare dal proprio: si prenota, risponde e scrive da lì.</p><button class="btn" id="netOpen">${I('collega')} Collega i telefoni</button>`
+    ${!N?`<p class="muted" style="margin-top:0">Chi ha un telefono, iPhone o Android, può giocare dal proprio: inquadra un QR e risponde da lì, senza installare nulla.</p><button class="btn" id="netOpen">${I('collega')} Collega i telefoni</button>`
       :N.state==='ok'?`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${url?`<div class="qr">${qrSVG(url,132)}</div>`:''}<div><div class="muted" style="font-size:13px">${url?'Inquadra il QR oppure apri':'Apri'} il gioco sul telefono, scegli una modalità, poi <b>Unisciti</b> e scrivi il codice</div><div style="font-size:42px;font-weight:900;letter-spacing:9px;color:var(--acc2)">${N.code}</div></div></div>`
       :N.state==='err'?`<p class="msg ko" style="text-align:left">${esc(N.err)}</p><button class="btn" id="netRetry">Riprova</button>`
       :'<p class="muted">Apertura del collegamento…</p>'}
     </div>
     <p class="muted" style="font-size:13px;margin-bottom:0">${P.length<min?`Servono almeno ${min} giocatori.`:'Fino a 10 giocatori, misti tra questo dispositivo e telefoni.'}</p>
     <button class="linkbtn" id="unisc">${I('entra')} Hai già un codice? Unisciti</button>`;
-  $('unisc').onclick=()=>go('join');
+  if($('unisc'))$('unisc').onclick=()=>go('join');
   el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const p=P[+b.dataset.rm];if(p.remote)netSend(p,{t:'reject',why:'Sei stato tolto dalla sala.'});P.splice(+b.dataset.rm,1);recolor();saveLocals();renderRoomPlayers();netPublish();});
   const add=()=>{const v=$('addn').value.trim();if(!v||P.length>=MAXP)return;P.push(newPlayer(v,false));recolor();saveLocals();renderRoomPlayers();netPublish();setTimeout(()=>$('addn')&&$('addn').focus(),0);};
   if($('addb')){$('addb').onclick=add;$('addn').onkeydown=e=>{if(e.key==='Enter')add();};}
@@ -325,23 +327,41 @@ function netMsg(d){
       if(P.length>=MAXP){netSend({pid},{t:'reject',why:'La sala è piena (10 giocatori).'});return;}
       p=newPlayer(name,true);P.push(p);recolor();sfx('tick');
     }
-    const wasOn=p.online;p.pid=pid;p.online=true;p.seen=Date.now();if(view==='setup')p.name=name;
+    const wasOn=p.online;p.pid=pid;p.gu=!!d.g; // le versioni prima della 1.7 non hanno i pulsanti per guidare
+    p.online=true;p.seen=Date.now();if(view==='setup')p.name=name;
     if(!wasOn||d.t==='hello')refreshAny(); return;
   }
   if(!p)return;
   p.seen=Date.now();
   if(!p.online){p.online=true;refreshAny();}
   if(d.t==='ping')return;
-  const i=P.indexOf(p); if(view!=='game'||!G)return;
+  const i=P.indexOf(p);if(d.t==='cmd'){comandoTV(i,d);return;} if(view!=='game'||!G)return;
   // il telefono ripete il comando finché non vede la conferma: ognuno vale una volta sola
   if(d.id){const L=p.fatti=p.fatti||[];if(L.includes(d.id)){netSend(p,{t:'st',st:stateFor(i)});return;}if(d.bw!==G.bw){Diario.nota('comando vecchio',{g:i,t:d.t,bw:d.bw,ora:G.bw});netSend(p,{t:'st',st:stateFor(i)});return;}L.push(d.id);if(L.length>30)L.shift();p.ack=d.id;}
   if(d.bw!==G.bw)return;
   Diario.nota('ricevo',{g:i,t:d.t,bw:d.bw,f:G.phase});
   G.input(i,d);if(d.id&&G&&view==='game')netSend(p,{t:'st',st:stateFor(i)});
 }
+// partita sulla TV: il primo telefono collegato sceglie il gioco e fa partire la partita, così non serve il telecomando
+const guida=()=>ROOM&&ROOM.tv?ROOM.players.findIndex(p=>p.remote&&p.online&&p.gu):-1;
+function comandoTV(i,d){
+  const p=ROOM.players[i];p.ack=d.id||'';const L=p.fatti=p.fatti||[];
+  if(i===guida()&&!(d.id&&L.includes(d.id))){
+    if(d.id){L.push(d.id);if(L.length>30)L.shift();}
+    if(view==='setup'){
+      if(d.c==='gioco'&&MODES[d.m]&&d.m!==ROOM.mode)renderRoom(d.m);
+      else if(d.c==='via'&&ROOM.players.length>=minP()){$('go').click();return;}
+    }else if(view==='game'&&G&&G.phase==='end'){
+      if(d.c==='via'){startGame(G.mode,G.S);return;}
+      if(d.c==='sala'){renderRoom(G.mode);netPublish();return;}
+    }
+  }
+  netPublish();
+}
 let _nst=0;const nst=()=>_nst=Math.max(_nst+1,Date.now()); // numero d'ordine: gli stati in ritardo si scartano
 function stateFor(i){
   const base={n:nst(),ack:ROOM.players[i].ack||'',me:i,mode:ROOM.mode,title:MODES[ROOM.mode].name,players:ROOM.players.map(p=>({name:p.name,color:p.color,score:p.score||0,out:!!p.out,sub:G&&G.sub?G.sub(p):''}))};
+  if(ROOM.tv)base.guida=guida()===i?{via:ROOM.players.length>=minP()}:{nome:(ROOM.players[guida()]||{}).name||''};
   if(view!=='game'||!G)return Object.assign(base,{phase:'lobby',bw:-1,ui:{kind:'wait',text:'Sei dentro! Aspetta che la partita inizi.'}});
   return Object.assign(base,{phase:G.phase,bw:G.bw,active:G.active!=null?G.active:-1,q:G.qText||'',cat:G.cat||'',msg:G.msg||'',msgc:G.msgc||'',tl:tLeft(),ui:G.ui(i)});
 }
@@ -825,7 +845,7 @@ function renderJoin(code){
   if(code)last.code=code;
   app().innerHTML=`${CONFIG.soloUnisciti?'':`<button class="back" id="bk">${I('indietro')} Modalità</button>`}<div class="panel" style="max-width:460px;margin:0 auto">
     <h2>${I('entra',28)} Unisciti a una partita</h2>
-    <p class="muted" style="margin-top:0">Il telefono diventa il tuo comando per qualsiasi modalità: ti prenoti, rispondi e scrivi da qui. Il codice compare nella sala sul dispositivo principale (<b>una modalità → In gruppo → Collega i telefoni</b>).</p>
+    <p class="muted" style="margin-top:0">Il telefono diventa il tuo comando per qualsiasi modalità: ti prenoti, rispondi e scrivi da qui. Il codice di 4 lettere è sullo schermo di chi ha aperto la partita.</p>
     <div class="f"><label>Codice partita</label><input id="jc" maxlength="4" value="${esc(last.code)}" style="text-transform:uppercase;letter-spacing:8px;font-size:28px;text-align:center;font-weight:900" autocomplete="off"></div>
     <div class="f"><label>Il tuo nome</label><input id="jn" maxlength="16" value="${esc(last.name)}"></div>
     <div class="actions"><button class="btn pri big" id="jgo" style="width:100%">Entra</button></div>
@@ -847,7 +867,7 @@ function startPad(code,name,pid){
   pad.base=TOPIC_BASE+code;const segna=()=>Ripresa.salva({tipo:'telefono',code,name,pid:pad.pid});segna();pad.segna=segna;
   pad.bus=new Bus((t,o)=>{if(PAD===pad&&t===pad.base+'/p/'+pad.pid)padMsg(o);},ok=>{if(PAD!==pad)return;if(ok&&!pad.st){pad.status=`Collegato. Cerco la sala ${code}…`;renderPad();sendHello();}});
   pad.bus.subscribe(pad.base+'/p/'+pad.pid);
-  const sendHello=()=>{if(PAD===pad)pad.bus.publish(pad.base+'/up',{t:'hello',pid:pad.pid,name:pad.name});};
+  const sendHello=()=>{if(PAD===pad)pad.bus.publish(pad.base+'/up',{t:'hello',pid:pad.pid,name:pad.name,g:1});};
   pad.helloT=setInterval(()=>{
     if(PAD!==pad||pad.rejected)return;
     const now=Date.now();
@@ -856,7 +876,7 @@ function startPad(code,name,pid){
       if(pad.st&&now-pad.lastSt>12000&&!pad.status){pad.status='Collegamento perso. Riprovo…';renderPad();}
       else if(!pad.st&&now-pad.t0>8000){pad.status=`Nessuna sala aperta con il codice ${code}. Controlla il codice sul dispositivo principale. Riprovo…`;renderPad();}}
   },2000);
-  pad.pingT=setInterval(()=>{if(PAD===pad&&pad.st)pad.bus.publish(pad.base+'/up',{t:'ping',pid:pad.pid,name:pad.name});},4000);
+  pad.pingT=setInterval(()=>{if(PAD===pad&&pad.st)pad.bus.publish(pad.base+'/up',{t:'ping',pid:pad.pid,name:pad.name,g:1});},4000);
   renderPad();
 }
 function alertBox(t){overlay(`<p>${esc(t)}</p><div class="actions"><button class="btn pri" id="okx">Ok</button></div>`);$('okx').onclick=closeOv;}
@@ -904,6 +924,13 @@ function padFine(){ // chi gioca dal telefono con l'app vince i suoi pezzi e ved
     h.unshift({t:ora,mode:PAD.st.mode,p:P.map(p=>[p.name,p.score]),w:u.winners.length===1?P.findIndex(p=>p.name===u.winners[0]):-1});LS.set('ds_hist',h.slice(0,60));saveMem();}
   Banner.mostra();
 }
+// pulsanti di chi guida la partita sulla TV
+function guidaHTML(st){
+  const g=st.guida;if(!g)return '';const fine=(st.ui||{}).kind==='end';
+  if(g.nome!==undefined)return !fine&&g.nome?`<p class="muted" style="text-align:center">La fa partire ${esc(g.nome)} dal suo telefono.</p>`:'';
+  return `<div class="panel guida">${fine?'':`<b>Scegli il gioco</b><div class="seg">${Object.keys(MODES).map(k=>`<button data-guida="gioco" data-m="${k}" class="${k===st.mode?'on':''}">${MODES[k].name}</button>`).join('')}</div>`}
+    <button class="btn pri big" data-guida="via" ${fine||g.via?'':'disabled'}>${fine?'Rivincita':'Inizia la partita'}</button>${fine?'<button class="btn" data-guida="sala">Cambia gioco</button>':g.via?'':'<p class="muted">Serve almeno un altro giocatore.</p>'}</div>`;
+}
 function renderPad(){
   if(!PAD)return;if(Dito.premuto()&&$('answers')){clearTimeout(PAD.rt);PAD.rt=setTimeout(renderPad,60);return;} padFine();
   if(PAD.vf&&PAD.vf.running)return padVfRender();
@@ -917,7 +944,7 @@ function renderPad(){
   let body='';
   const ansList=(can)=>`<div class="answers" id="answers" style="grid-template-columns:1fr">${u.opts.map((t,k)=>{const bad=(u.wrong||[]).includes(k),gone=(u.gone||[]).includes(k);
       return `<button class="ans ${gone?'gone':''} ${bad?'ko':''} ${u.correct===k?'ok':''} ${can&&PAD.sel===k?'sel':''}" data-i="${k}" ${can&&!bad&&!gone&&!PAD.sent.ans?'':'disabled'}><span class="L">${LET[k]}</span><span>${esc(t)}</span></button>`;}).join('')}</div>`;
-  if(u.kind==='wait')body=`<div class="panel" style="text-align:center"><p style="font-size:18px;margin:6px 0">${esc(u.text)}</p><p class="muted" style="margin:0">${esc(st.title)}</p></div>`;
+  if(u.kind==='wait')body=`<div class="panel" style="text-align:center"><p style="font-size:18px;margin:6px 0">${esc(st.phase==='lobby'&&st.guida&&st.guida.nome===undefined?'Sei dentro, e guidi tu!':u.text)}</p><p class="muted" style="margin:0">${esc(st.title)}</p></div>${guidaHTML(st)}`;
   else if(u.kind==='mc'){
     const can=u.can&&!PAD.sent.ans;
     body=`<div class="qbox" style="font-size:18px;min-height:64px">${esc(st.q)}</div>
@@ -943,7 +970,7 @@ function renderPad(){
   else if(u.kind==='vf')body=`<div class="panel" style="text-align:center"><p>Hai finito il tuo turno! Punteggio: <b>${PAD.vf?PAD.vf.score:0}</b></p></div>`;
   else if(u.kind==='end'){
     body=`<div class="panel" style="text-align:center"><h2>${u.winners.length>1?'Pari: '+u.winners.map(esc).join(', '):COPPA+' Vince '+esc(u.winners[0])+'!'}</h2>
-      <div class="rank">${u.rank.map((x,k)=>`<div><span class="pos">${k+1}</span>${dot(x)}<span class="nm">${esc(x.name)}</span>${x.ok!=null?`<small class="muted">${x.ok}✓ ${x.ko}✗</small>`:''}<b>${fmtN(x.score)}</b></div>`).join('')}</div><p class="muted">Aspetta la rivincita dal dispositivo principale.</p></div>${PAD.premi?premiHTML(PAD.premi):''}
+      <div class="rank">${u.rank.map((x,k)=>`<div><span class="pos">${k+1}</span>${dot(x)}<span class="nm">${esc(x.name)}</span>${x.ok!=null?`<small class="muted">${x.ok}✓ ${x.ko}✗</small>`:''}<b>${fmtN(x.score)}</b></div>`).join('')}</div>${st.guida&&st.guida.nome===undefined?'':`<p class="muted">Aspetta la rivincita dal dispositivo principale.</p>`}</div>${guidaHTML(st)}${PAD.premi?premiHTML(PAD.premi):''}
       ${u.recap&&u.recap.length?`<div class="panel" style="margin-top:12px"><h2>${I('elenco',26)} Le tue domande</h2><div>${recapHTML(u.recap,st.players)}</div></div>`:''}`;
   }
   app().innerHTML=head+warn+board+body+(u.kind==='wait'||u.kind==='end'?'':Diario.link());
@@ -951,6 +978,7 @@ function renderPad(){
   document.querySelectorAll('#answers .ans').forEach(b=>b.onclick=()=>{if(!u.can||PAD.sent.ans)return;PAD.sel=+b.dataset.i;renderPad();});
   if($('pok'))$('pok').onclick=()=>{if(PAD.sel<0||PAD.sent.ans)return;PAD.sent.ans=true;PAD.avviso='';padSend({t:'ans',i:PAD.sel});renderPad();};
   if($('pstop'))$('pstop').onclick=()=>{PAD.sent.ans=true;padSend({t:'stop'});renderPad();};
+  document.querySelectorAll('[data-guida]').forEach(b=>b.onclick=()=>{b.disabled=true;padSend({t:'cmd',c:b.dataset.guida,m:b.dataset.m});});
   document.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>{padSend({t:'life',k:b.dataset.life});b.disabled=true;});
   if($('pbz'))$('pbz').onclick=()=>{if(PAD.sent.buzz||!u.can)return;PAD.sent.buzz=true;padSend({t:'buzz',rt:Math.round(performance.now()-PAD.shown)});try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}renderPad();};
   if($('pgs')){const g=$('pgs');g.value=keep;g.focus();const send=()=>{const v=g.value.trim();if(!v)return;padSend({t:'guess',text:v});g.value='';};
@@ -997,8 +1025,10 @@ function renderSettings(){
     ${Aggiorna.fascia()}
     <div class="setrow"><div class="t"><small>Nickname</small><b style="font-size:19px">${esc(mioNome())}</b></div><button class="btn sm" id="snick">Cambia</button></div>
     ${window.Nativo&&Profilo.gg.attivo?`<div class="setrow"><div class="t"><b>Google Play Giochi</b><small>${Profilo.gg.entrato?`Connesso${Profilo.gg.nome?' come '+esc(Profilo.gg.nome):''}. Pezzi e nickname sono salvati nel tuo account`:'Accedi per ritrovare pezzi e nickname se cambi telefono'}</small></div>${Profilo.gg.entrato?I('ok',26):'<button class="btn sm" id="sgg">Accedi</button>'}</div>`:''}
-    <button class="shopcta" id="sshop">${I('pacchetti',34)}<span><b>Pacchetti di domande</b><small>${Negozio.tutto()?'Li hai aperti tutti':`${CONFIG.pacchetti.filter(p=>Negozio.ha(p.id)).length} completi su ${CONFIG.pacchetti.length}. Si aprono giocando`}</small></span>${I('avanti')}</button>
-    ${CONFIG.beta?`<div class="setrow"><div class="t"><b>Versione alfa e premium</b><small>Cosa è gratis adesso e cosa sarà a pagamento</small></div><button class="btn sm" id="sinfo">Leggi</button></div>`:''}
+    ${CONFIG.web?'<div class="setrow"><div class="t"><b>Stai giocando dal browser</b><small>Ci sono '+fmtN(BQ.length)+' domande e tutte le modalità. I pacchetti con le altre domande sono nell’app per Android</small></div></div>':`<button class="shopcta" id="sshop">${I('pacchetti',34)}<span><b>Pacchetti di domande</b><small>${Negozio.tutto()?'Li hai aperti tutti':`${CONFIG.pacchetti.filter(p=>Negozio.ha(p.id)).length} completi su ${CONFIG.pacchetti.length}. Si aprono giocando`}</small></span>${I('avanti')}</button>`}
+    <div class="setrow"><div class="t"><b>Gioca sulla TV</b><small>Come usare uno schermo grande con i telefoni</small></div><button class="btn sm" id="stv">Come si fa</button></div>
+    <div class="setrow"><div class="t"><b>${CONFIG.web?'Invita qualcuno':'Amici con iPhone?'}</b><small>${CONFIG.web?'Il gioco si apre da iPhone, Android e computer':'Giocano dal browser, senza installare nulla, anche online contro di te'}</small></div><button class="btn sm" id="slink">Manda il link</button></div>
+    ${CONFIG.beta&&!CONFIG.web?`<div class="setrow"><div class="t"><b>Versione alfa e premium</b><small>Cosa è gratis adesso e cosa sarà a pagamento</small></div><button class="btn sm" id="sinfo">Leggi</button></div>`:''}
     <div class="setrow"><div class="t"><b>Suoni</b><small>Effetti per risposte giuste, sbagliate e prenotazioni</small></div><button class="btn sm" id="snd">${sound?I('audio')+' Attivi':I('muto')+' Disattivati'}</button></div>
     <div class="setrow"><div class="t"><b>Domande già viste</b><small>Il gioco evita di riproporle finché non le hai viste tutte (<span id="seencnt">${fmtN(seen.size)}</span> finora su ${fmtN(playQ().length+BW.length)})</small></div><button class="btn sm" id="sseen">Azzera</button></div>
     <div class="setrow" style="flex-wrap:wrap"><div class="t"><b>Backup</b><small>Salva su file i tuoi pacchetti, lo storico e le impostazioni, o ripristinali su un altro dispositivo</small></div>
@@ -1011,14 +1041,14 @@ function renderSettings(){
     ${window.renderDev?`<button class="btn sm" id="sver">Area sviluppatore</button>`:''}
     <p class="muted" style="font-size:14px">Versione ${CONFIG.versione}${CONFIG.beta?' alfa':''}${CONFIG.finto?' · acquisti finti':''}</p>
     <p class="muted" id="smsg" style="min-height:20px"></p>
-    <p class="muted" style="font-size:13px">Il gioco funziona anche offline. Serve internet solo per le sfide online${CONFIG.beta?' e':','} per collegare altri telefoni${CONFIG.beta?'':' e per gli acquisti'}.</p>
+    <p class="muted" style="font-size:13px">${CONFIG.web?'Serve internet per aprire la pagina,':'Il gioco funziona anche offline. Serve internet solo'} per le sfide online${CONFIG.beta?' e':','} per collegare altri telefoni${CONFIG.beta?'':' e per gli acquisti'}.</p>
   </div>`;
   const sm=t=>{$('smsg').textContent=t;};
   $('snd').onclick=()=>{LS.set('ds_sound',!LS.get('ds_sound',true));renderSettings();sfx('ok');};
   $('sseen').onclick=()=>{seen=new Set();LS.set('ds_rst',Date.now());saveMem();renderSettings();sm('Fatto: tutte le domande tornano disponibili.');};
   if(window.renderDev)$('sver').onclick=()=>go('dev');
   if($('sinfo'))$('sinfo').onclick=()=>go('info');
-  $('sshop').onclick=()=>go('shop');$('snick').onclick=()=>go('nick');
+  if($('sshop'))$('sshop').onclick=()=>go('shop');$('stv').onclick=()=>go('tv');$('slink').onclick=()=>Schermo.manda($('slink'));$('snick').onclick=()=>go('nick');
   if($('sgg'))$('sgg').onclick=()=>Profilo.giochi(true).then(()=>{if(view==='settings')renderSettings();}).catch(()=>sm('Accesso a Play Giochi non riuscito.'));
   if($('sads'))$('sads').onclick=()=>Nativo.sceltePubblicita().catch(()=>sm('Al momento non ci sono scelte da modificare.'));
   if($('sbank'))$('sbank').onclick=()=>go('bank');
