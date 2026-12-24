@@ -31,11 +31,11 @@ const Negozio={
     const out=[];
     Object.entries(per).forEach(([id,n])=>{
       if(this.ha(id))return;
-      const v=this.vinti[id]||{n:0,r:0},da=v.n;let r=v.r+n,k=v.n;
+      const v=this.vinti[id]||{n:0,r:0},da=v.n,piu=n;let r=v.r+n,k=v.n;
       while(r>=CONFIG.rispostePerPezzo-1e-6&&k<CONFIG.pezzi){k++;r-=CONFIG.rispostePerPezzo;}
       if(k>=CONFIG.pezzi)r=0;
       this.vinti[id]={n:k,r:Math.max(0,Math.round(r*100)/100)};
-      out.push({id,da,a:k,nuove:this.domande(id,da,k)});
+      out.push({id,da,a:k,nuove:this.domande(id,da,k),piu});
     });
     this.salva();
     return out.sort((x,y)=>(y.a-y.da)-(x.a-x.da)||this.vinti[y.id].r-this.vinti[x.id].r);
@@ -88,12 +88,15 @@ function barraPezzi(id,da){
   const n=Negozio.pezzi(id),v=Negozio.vinti[id]||{r:0},q=n<CONFIG.pezzi?v.r/CONFIG.rispostePerPezzo:0;
   return `<div class="pz" role="img" aria-label="${n} pezzi su ${CONFIG.pezzi}">${Array.from({length:CONFIG.pezzi},(_,i)=>`<i class="${i<n?(da!=null&&i>=da?'new':'on'):''}">${i===n&&q?`<b style="width:${Math.round(q*100)}%"></b>`:''}</i>`).join('')}</div>`;
 }
-function mancano(id){const v=Negozio.vinti[id]||{r:0};return Math.max(1,Math.ceil(CONFIG.rispostePerPezzo-v.r));}
+// risposte giuste già fatte verso il prossimo pezzo (nel Vero o falso ne servono tre per farne una: si mostra il numero intero)
+const fatte=id=>Math.floor(((Negozio.vinti[id]||{}).r||0)+1e-6);
+function tappa(id){const n=fatte(id),T=CONFIG.rispostePerPezzo,pz=Negozio.pezzi(id);
+  return `<div class="tappa"><span class="punti">${n}<small> su ${T}</small></span><div class="barra" role="img" aria-label="${n} risposte giuste su ${T}"><b style="width:${Math.round(((Negozio.vinti[id]||{}).r||0)/T*100)}%"></b></div><span class="d">risposte giuste per il pezzo ${pz+1}</span></div>`;}
 // riquadro di fine partita
 function premiHTML(L){
-  if(!L.length)return '';
+  if(!L.length)return '';const N=id=>(Negozio.vinti[id]||{r:0}).r;
   return `<div class="panel premi"><h2>I tuoi pacchetti</h2>${L.slice(0,4).map(x=>{const p=CONFIG.pacchetti.find(y=>y.id===x.id),fin=x.a>=CONFIG.pezzi;
-    return `<div class="pr">${I(p.ic,28)}<div><b>${esc(p.nome)}</b>${barraPezzi(x.id,x.da)}<small class="${x.a>x.da?'win':''}">${fin?'Pacchetto completo: è tutto tuo!':x.a>x.da?`${x.a-x.da===1?'Un pezzo nuovo':(x.a-x.da)+' pezzi nuovi'}: ${plur(x.nuove,'domanda','domande')} in più`:`${plur(mancano(x.id),'risposta giusta','risposte giuste')} al prossimo pezzo`}</small></div></div>`;}).join('')}
+    return `<div class="pr">${I(p.ic,28)}<div><b>${esc(p.nome)}</b><span class="piu">${x.piu>=.99?`+${Math.floor(x.piu+1e-6)} ${Math.floor(x.piu+1e-6)===1?'giusta':'giuste'}`:''}</span>${fin?'':`<div class="barra" style="margin:8px 0 6px"><b class="${x.a>x.da?'new':''}" style="width:${Math.round(N(x.id)/CONFIG.rispostePerPezzo*100)}%"></b></div>`}<small class="${x.a>x.da?'win':''}">${fin?'Pacchetto completo: è tutto tuo!':x.a>x.da?`${x.a-x.da===1?'Un pezzo nuovo':(x.a-x.da)+' pezzi nuovi'}: ${plur(x.nuove,'domanda','domande')} in più`:`${fatte(x.id)} su ${CONFIG.rispostePerPezzo} risposte giuste per il pezzo ${x.a+1}`}</small></div></div>`;}).join('')}
     ${L.length>4?`<p class="muted" style="margin:10px 0 0;font-size:14px">Hai fatto progressi anche in ${L.length-4===1?"un'altra materia":`altre ${L.length-4} materie`}.</p>`:''}</div>`;
 }
 function renderNegozio(){
@@ -109,15 +112,16 @@ function renderNegozio(){
   };
   const c=CONFIG.completo, all=N.premium(), restano=BQ.filter(q=>!N.libera(q)).length;
   app().innerHTML=`<button class="back" id="bk">${I('indietro')} Opzioni</button><h2>Pacchetti di domande</h2>
-    <p class="muted" style="margin-top:0">Si aprono giocando: ogni ${CONFIG.rispostePerPezzo} risposte giuste in una materia vinci un pezzo, con ${CONFIG.pezzi} pezzi il pacchetto è tuo. ${beta?'':'Se hai fretta, lo compri una volta sola. '}Basta che lo abbia chi apre la sala.</p>
+    <p class="muted" style="margin-top:0">Contano le risposte giuste, non le domande viste. Ogni ${CONFIG.rispostePerPezzo} in una materia vinci un pezzo, con ${CONFIG.pezzi} pezzi il pacchetto è tuo. Nel Vero o falso ne servono tre per farne una. ${beta?'':'Se hai fretta, lo compri una volta sola. '}Basta che lo abbia chi apre la sala.</p>
+    ${beta?`<button class="btn sm" id="shinfo" style="margin-bottom:14px">Cosa sarà a pagamento</button>`:''}
     ${soldiVeri()||beta?'':'<div class="sim">'+(CONFIG.finto?'Modalità sviluppatore':'Prova dal browser')+': gli acquisti sono finti e non paghi nulla. <button class="btn sm" id="simx" style="margin-left:6px">Azzera tutto</button></div>'}
     ${!beta&&(N.stato==='errore'||N.stato==='vuoto')?'<div class="sim">Google Play non ha restituito i prezzi. <button class="btn sm" id="shopre" style="margin-left:6px">Riprova</button></div>':''}
     <p class="msg info" style="margin:0 0 10px;min-height:0" role="status">${esc(N.msg)}</p>
     <div class="grid shopgrid">${CONFIG.pacchetti.map(p=>{const own=N.ha(p.id),n=N.pezzi(p.id);return `<div class="item ${own?'own':''}"><h3>${I(p.ic,30)} ${esc(p.nome)}</h3><p>${esc(p.desc)}</p>
-      ${own?`<span class="n">${plur(N.quante[p.id],'domanda','domande')} in più, tutte aperte</span>`:`${barraPezzi(p.id)}<span class="n">${n} pezzi su ${CONFIG.pezzi} · ${plur(N.domande(p.id,0,n),'domanda aperta','domande aperte')} su ${fmtN(N.quante[p.id])}</span>`}${btn(p,own)}</div>`;}).join('')}</div>
+      ${own?`<span class="n">${plur(N.quante[p.id],'domanda','domande')} in più, tutte aperte</span>`:`${tappa(p.id)}${barraPezzi(p.id)}<span class="n">${n===1?'1 pezzo vinto':n+' pezzi vinti'} su ${CONFIG.pezzi} · ${plur(N.domande(p.id,0,n),'domanda aperta','domande aperte')} su ${fmtN(N.quante[p.id])}</span>`}${btn(p,own)}</div>`;}).join('')}</div>
     ${beta?'':`<div class="item all ${all?'own':''}" style="margin-top:14px"><h3>${I('stella',30)} ${esc(c.nome)}</h3><p>${esc(c.desc)}</p>${all?'':`<span class="n">${restano?plur(restano,'domanda','domande')+' ancora da aprire':'I pacchetti li hai già tutti: così togli la pubblicità e scrivi le tue domande'}</span>`}${btn(c,all)}</div>
     <div class="actions"><button class="btn sm" id="shopres">Ripristina acquisti</button></div>`}`;
-  $('bk').onclick=()=>go('settings');
+  $('bk').onclick=()=>go('settings');if($('shinfo'))$('shinfo').onclick=()=>go('info');
   app().querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>N.compra(b.dataset.buy));
   if($('shopres'))$('shopres').onclick=async()=>{N.msg=await N.ripristina();if(view==='shop')renderNegozio();};
   if($('simx'))$('simx').onclick=()=>{N.mie=new Set();N.vinti={};N.salva();N.msg='';saveMem();renderNegozio();};

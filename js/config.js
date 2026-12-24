@@ -4,10 +4,11 @@ const CONFIG={
   // Prima di metterlo a false: stato di commerciante aggiornato in Play Console, prodotti creati, codici AdMob veri,
   // e togliere la riga AD_ID con tools:node="remove" da AndroidManifest.xml
   beta:true,
-  versione:'1.1.0',
+  versione:'1.2.0',
   finto:false, // lo accende solo la modalità sviluppatore: negozio completo con acquisti finti
   // Pagina che si apre inquadrando il QR (cartella sito/, senza domande, pubblicata su GitHub Pages)
   paginaUnisciti:'https://leonardocolpo01-hue.github.io/duello-unisciti/',
+  email:'colpoautomazioni@gmail.com',
   paginaPrivacy:'https://leonardocolpo01-hue.github.io/duello-unisciti/privacy.html',
   // Server che fanno parlare i telefoni tra loro. Questi sono pubblici e gratuiti: bene per le prove.
   // Per il lancio usa il tuo: [{url:'wss://...:8884/mqtt',utente:'...',password:'...'}] anche in sito/unisciti/js/config.js

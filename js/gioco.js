@@ -105,16 +105,19 @@ $('exitBtn').onclick=()=>{
   setTimeout(()=>{delete $('exitBtn').dataset.sure;$('exitBtn').textContent='Esci dalla partita';},3000);
 };
 function setInGame(on){if(window.Nativo)Nativo.schermoAcceso(on);document.body.classList.toggle('ingame',on);$('exitBtn').classList.toggle('hidden',!on);}
-function go(v,arg){document.body.classList.remove('primo');Banner.togli();if(typeof Online!=='undefined'){Online.chiudi();if(v!=='online')Online.lascia();if(v!=='nick')Online.daNick=false;}if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;stopTimer();closeOv();window.onkeydown=null;
-  const tab=v==='setup'?'home':v==='bank'||v==='shop'||v==='nick'||v==='dev'?'settings':v==='join'?'home':v;
+// colori della modalità per tutta la partita
+function tinta(k){const co=document.querySelector('.cor');if(co)co.remove();const s=document.body.style,t=TINTE[k];if(t){s.setProperty('--m',t[0]);s.setProperty('--mb',t[1]);}else{s.removeProperty('--m');s.removeProperty('--mb');}}
+function go(v,arg){document.body.classList.remove('primo');Banner.togli();if(typeof Online!=='undefined'){Online.chiudi();if(v!=='online')Online.lascia();if(v!=='nick')Online.daNick=false;}if(CONFIG.soloUnisciti)v='join';if(v==='bank'&&!Negozio.premium())v='shop';cleanupOnline();setInGame(false);view=v;tinta(v==='setup'?arg&&arg.m||arg:v==='online'?arg:'');stopTimer();closeOv();window.onkeydown=null;
+  const tab=v==='setup'?'home':v==='bank'||v==='shop'||v==='nick'||v==='dev'||v==='info'?'settings':v==='join'?'home':v;
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.go===tab));
-  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(arg); else if(v==='nick')renderNick(); else if(v==='dev')renderDev();
+  if(v==='home')renderHome(); else if(v==='setup')renderSetup(arg); else if(v==='bank')renderBank(arg); else if(v==='history')renderHistory(); else if(v==='join')renderJoin(arg); else if(v==='settings')renderSettings(); else if(v==='shop')renderNegozio(); else if(v==='online')renderOnline(arg); else if(v==='nick')renderNick(); else if(v==='info')renderInfo(); else if(v==='dev')renderDev();
   window.scrollTo(0,0);
 }
 
 /* ================== HOME: una modalità per scheda, si scorre a destra e a sinistra ================== */
 function renderHome(){
   if(!CONFIG.soloUnisciti&&!mioNome())return renderBenvenuto();
+  if(typeof Alfa!=='undefined'&&Alfa.daVedere())return renderInfo();
   const K=Object.keys(MODES);let cur=Math.max(0,K.indexOf(LS.get('ds_mode','quiz')));
   app().innerHTML=`
   <div class="caro" id="caro" tabindex="0" aria-label="Modalità di gioco">${K.map(k=>{const m=MODES[k],s=SOLO.includes(k);return `<article class="mcard" data-m="${k}" style="--m:${TINTE[k][0]};--mb:${TINTE[k][1]}">
@@ -213,7 +216,7 @@ function tStart(sec,cb){tStop();if(!sec){tTick();return;}T.end=Date.now()+sec*10
 
 /* ================== SALA (impostazioni + giocatori + telefoni) ================== */
 function renderSetup(a){renderRoom(a&&a.m||ROOM&&ROOM.mode||'quiz',a&&a.solo);}
-function renderRoom(mode,solo){
+function renderRoom(mode,solo){tinta(mode);
   Banner.togli();ensureRoom(mode,solo);LS.set('ds_mode',mode); view='setup'; setInGame(false); G=null; window.onkeydown=null;
   const m=MODES[mode], isWord=mode==='parola', cats=catsOf(isWord?allW():allQ());
   const S=Object.assign({n:mode==='parola'?8:10,diff:mode==='quiz'||mode==='parola'?'prog':'mix',time:mode==='parola'?60:mode==='vf'?60:30,steal:true,target:7,read:'auto',cats:[]},LS.get('ds_setup_'+mode,{}));
@@ -344,7 +347,7 @@ function netPublish(){
 }
 
 /* ================== MOTORE DI GIOCO ================== */
-function startGame(mode,S){Banner.togli();
+function startGame(mode,S){Banner.togli();tinta(mode);
   setInGame(true); view='game';
   ROOM.players.forEach(resetStats);
   G={mode,S,P:ROOM.players,used:new Set(),hist:[],bw:0,phase:'',active:null,msg:'',msgc:'',catF:x=>!S.cats.length||S.cats.includes(x.c)};
@@ -800,7 +803,7 @@ function endGame(){
     <div class="actions"><button class="btn pri" id="again">Rivincita</button><button class="btn" id="toroom">Torna alla sala</button></div></div>
     ${premiHTML(premi)}
     ${recapBlock(H,players,'rcp')}`;
-  Banner.mostra();
+  Banner.mostra();if(typeof coriandoli==='function'&&top>0)coriandoli();
   wireRecap(H,players,'rcp');
   window.scrollTo(0,0);
   $('again').onclick=()=>startGame(G.mode,G.S);
@@ -972,6 +975,7 @@ function renderSettings(){
     <div class="setrow"><div class="t"><small>Nickname</small><b style="font-size:19px">${esc(mioNome())}</b></div><button class="btn sm" id="snick">Cambia</button></div>
     ${window.Nativo&&Profilo.gg.attivo?`<div class="setrow"><div class="t"><b>Google Play Giochi</b><small>${Profilo.gg.entrato?`Connesso${Profilo.gg.nome?' come '+esc(Profilo.gg.nome):''}. Pezzi e nickname sono salvati nel tuo account`:'Accedi per ritrovare pezzi e nickname se cambi telefono'}</small></div>${Profilo.gg.entrato?I('ok',26):'<button class="btn sm" id="sgg">Accedi</button>'}</div>`:''}
     <button class="shopcta" id="sshop">${I('pacchetti',34)}<span><b>Pacchetti di domande</b><small>${Negozio.tutto()?'Li hai aperti tutti':`${CONFIG.pacchetti.filter(p=>Negozio.ha(p.id)).length} completi su ${CONFIG.pacchetti.length}. Si aprono giocando`}</small></span>${I('avanti')}</button>
+    ${CONFIG.beta?`<div class="setrow"><div class="t"><b>Versione alfa e premium</b><small>Cosa è gratis adesso e cosa sarà a pagamento</small></div><button class="btn sm" id="sinfo">Leggi</button></div>`:''}
     <div class="setrow"><div class="t"><b>Suoni</b><small>Effetti per risposte giuste, sbagliate e prenotazioni</small></div><button class="btn sm" id="snd">${sound?I('audio')+' Attivi':I('muto')+' Disattivati'}</button></div>
     <div class="setrow"><div class="t"><b>Domande già viste</b><small>Il gioco evita di riproporle finché non le hai viste tutte (<span id="seencnt">${fmtN(seen.size)}</span> finora su ${fmtN(playQ().length+BW.length)})</small></div><button class="btn sm" id="sseen">Azzera</button></div>
     <div class="setrow" style="flex-wrap:wrap"><div class="t"><b>Backup</b><small>Salva su file i tuoi pacchetti, lo storico e le impostazioni, o ripristinali su un altro dispositivo</small></div>
@@ -981,7 +985,7 @@ function renderSettings(){
     <div class="setrow"><div class="t"><b>Privacy</b><small>${CONFIG.beta?'Quali dati usa il gioco':'Quali dati usa il gioco e quali la pubblicità'}</small></div><a class="btn sm" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${CONFIG.paginaPrivacy}">Leggi</a></div>
     ${window.Nativo&&!CONFIG.beta&&!Negozio.premium()?'<div class="setrow"><div class="t"><b>Scelte sulla pubblicità</b><small>Cambia il consenso dato per gli annunci</small></div><button class="btn sm" id="sads">Modifica</button></div>':''}
     ${window.renderDev?`<button class="btn sm" id="sver">Area sviluppatore</button>`:''}
-    <p class="muted" style="font-size:14px">Versione ${CONFIG.versione}${CONFIG.beta?' beta':''}${CONFIG.finto?' · acquisti finti':''}</p>
+    <p class="muted" style="font-size:14px">Versione ${CONFIG.versione}${CONFIG.beta?' alfa':''}${CONFIG.finto?' · acquisti finti':''}</p>
     <p class="muted" id="smsg" style="min-height:20px"></p>
     <p class="muted" style="font-size:13px">Il gioco funziona anche offline. Serve internet solo per le sfide online${CONFIG.beta?' e':','} per collegare altri telefoni${CONFIG.beta?'':' e per gli acquisti'}.</p>
   </div>`;
@@ -989,6 +993,7 @@ function renderSettings(){
   $('snd').onclick=()=>{LS.set('ds_sound',!LS.get('ds_sound',true));renderSettings();sfx('ok');};
   $('sseen').onclick=()=>{seen=new Set();LS.set('ds_rst',Date.now());saveMem();renderSettings();sm('Fatto: tutte le domande tornano disponibili.');};
   if(window.renderDev)$('sver').onclick=()=>go('dev');
+  if($('sinfo'))$('sinfo').onclick=()=>go('info');
   $('sshop').onclick=()=>go('shop');$('snick').onclick=()=>go('nick');
   if($('sgg'))$('sgg').onclick=()=>Profilo.giochi(true).then(()=>{if(view==='settings')renderSettings();}).catch(()=>sm('Accesso a Play Giochi non riuscito.'));
   if($('sads'))$('sads').onclick=()=>Nativo.sceltePubblicita().catch(()=>sm('Al momento non ci sono scelte da modificare.'));
@@ -1122,6 +1127,6 @@ document.addEventListener('keydown',e=>{
   e.stopPropagation();
 },true);
 (()=>{const j=new URLSearchParams(location.search).get('join');if(j){history.replaceState(null,'',location.pathname);go('join',j.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4));}else go('home');})();
-window.tornaHome=()=>{if(view==='online'&&Online.modo&&!Online.fase){go('online');return true;}if(view==='home'||view==='benvenuto')return false;go(view==='bank'||view==='shop'||view==='nick'||view==='dev'?'settings':'home');return true;};
+window.tornaHome=()=>{if(view==='online'&&Online.modo&&!Online.fase){go('online');return true;}if(view==='home'||view==='benvenuto')return false;go(view==='bank'||view==='shop'||view==='nick'||view==='dev'||view==='info'&&!Alfa.daVedere()?'settings':'home');return true;};
 Negozio.avvia();
 if(typeof Profilo!=='undefined')addEventListener('load',()=>Profilo.avvia());
