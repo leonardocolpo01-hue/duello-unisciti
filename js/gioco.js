@@ -130,7 +130,7 @@ function renderHome(){
   <p class="stat" style="text-align:center">${fmtN(allQ().length)} domande e ${fmtN(allW().length)} parole aperte</p>`;
   const C=$('caro'),cards=[...C.children];
   const pos=i=>cards[i].offsetLeft-(C.clientWidth-cards[i].offsetWidth)/2;
-  const segna=i=>{cur=i;LS.set('ds_mode',K[i]);app().querySelectorAll('.dots button').forEach((b,k)=>b.classList.toggle('on',k===i));cards.forEach((c,k)=>c.classList.toggle('on',k===i));if(typeof Vivo!=='undefined')Vivo.guarda(180);$('cp').disabled=i===0;$('cn').disabled=i===K.length-1;};
+  const segna=i=>{cur=i;LS.set('ds_mode',K[i]);app().querySelectorAll('.dots button').forEach((b,k)=>b.classList.toggle('on',k===i));cards.forEach((c,k)=>c.classList.toggle('on',k===i));if(typeof Vivo!=='undefined')Vivo.guarda(50);$('cp').disabled=i===0;$('cn').disabled=i===K.length-1;};
   const vai=i=>{i=Math.max(0,Math.min(K.length-1,i));C.scrollTo({left:pos(i),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});};
   C.scrollLeft=pos(cur);segna(cur);
   C.onscroll=()=>{if(!C.isConnected)return;let b=0,d=1e9;cards.forEach((c,i)=>{const x=Math.abs(pos(i)-C.scrollLeft);if(x<d){d=x;b=i;}});if(b!==cur)segna(b);};

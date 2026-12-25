@@ -9,11 +9,19 @@ const Vivo={
     s.onload=()=>{const F=this.F=window.Figure;if(!F)return;F.suono=n=>this.suono(n);F.vibra=n=>this.vibra(Math.round(8+n*45));F.effetto=(el,n)=>{const c=el&&el.closest('.mcard,.panel');if(!c)return;if(n==='lampo'){c.classList.remove('lampo');void c.offsetWidth;c.classList.add('lampo');}else{c.classList.toggle('tempesta',n==='tempesta');if(n==='sereno')c.classList.remove('lampo');}};this.guarda();};
     s.onerror=()=>{this.chiesto=false;s.remove();};document.head.appendChild(s);
   },
+  // le schede stanno ancora scorrendo (o il dito è giù)? Allora la figura di prima continua a muoversi dov'è
+  scorre(){
+    const c=app().querySelector('.caro'),m=c&&c.querySelector('.mcard.on');if(!m){this.sx=null;return false;}
+    const a=c.getBoundingClientRect(),b=m.getBoundingClientRect(),x=c.scrollLeft,ferma=this.sx===x;this.sx=x;this.nf=ferma?(this.nf||0)+1:0;
+    return this.dito||!ferma||Math.abs(a.left+a.width/2-b.left-b.width/2)>3&&this.nf<30;
+  },
   // sceglie quale figura far vivere: quella della scheda in vista, o la coppa di fine partita
   guarda(attesa=140){clearTimeout(this.t);this.t=setTimeout(()=>{
     const F=this.F;if(!F){this.carica();return;}if(this.lampo&&!app().querySelector('.fig'))return;
     const el=document.hidden||ovOpen()||!this.attive()?null:app().querySelector('.mcard.on .fig,.panel .fig');
-    if(!el){F.togli();return;}if(this.lampo)this.via();if(!F.R&&!F.no){if(F.accendi())this.guarda(60);return;} // accensione e disegno in due tempi, così lo schermo non si ferma
+    if(!el){if(F.el&&F.el.isConnected&&!this.lampo&&this.attive())F.pausa();else F.togli();return;} // coperta da una finestra: resta ferma com'è
+    if(F.el!==el&&this.scorre()){this.guarda(50);return;}
+if(this.lampo)this.via();if(!F.R&&!F.no){if(F.accendi())this.guarda(60);return;} // accensione e disegno in due tempi, così lo schermo non si ferma
     F.mostra(el,el.dataset.f);
   },attesa);},
   // reazione breve in partita: sta in basso, non copre la domanda e non ferma il gioco
@@ -48,7 +56,8 @@ const Vivo={
 // ogni volta che cambia schermata si guarda se c'è una figura da animare
 new MutationObserver(()=>Vivo.guarda()).observe($('app'),{childList:true});
 new MutationObserver(()=>Vivo.guarda()).observe($('ov'),{attributes:true,attributeFilter:['class']});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){Vivo.via();if(Vivo.F)Vivo.F.togli();}else Vivo.guarda();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){Vivo.via();if(Vivo.F)Vivo.F.pausa();}else Vivo.guarda();});
+for(const e of['touchstart','touchend','touchcancel'])document.addEventListener(e,v=>{Vivo.dito=v.touches.length>0;},{passive:true});
 // doppio tap: due tocchi vicini, entro un terzo di secondo
 {let x=0,y=0,g=null,u={t:0};
   document.addEventListener('pointerdown',e=>{g=e.target.closest&&e.target.closest('.fig');x=e.clientX;y=e.clientY;},{passive:true});
