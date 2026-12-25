@@ -54,7 +54,8 @@ const ICO={
 const I=(n,s)=>`<svg class="ic" ${s?`style="width:${s}px;height:${s}px"`:''} viewBox="0 0 24 24" aria-hidden="true">${ICO[n]||''}</svg>`;
 /* le stesse figure modellate in 3D (sorgente: strumenti/scene3d.py) */
 // figura animata; chi ha tolto le animazioni dal telefono vede quella ferma
-const arte=k=>`<picture><source media="(prefers-reduced-motion:reduce)" srcset="img/${k}.webp"><img src="img/${k}-a.webp" width="840" height="700" alt=""></picture>`;
-const COPPA=`<picture class="coppa"><source media="(prefers-reduced-motion:reduce)" srcset="img/coppa-p.webp"><img src="img/coppa-a.webp" width="150" height="125" alt=""></picture>`;
+// immagine ferma; vivo.js ci mette sopra il 3D dal vivo
+const arte=k=>`<div class="fig" data-f="${k}"><img src="img/${k}.webp" width="840" height="700" alt=""></div>`;
+const COPPA=`<div class="fig coppa" data-f="coppa"><img src="img/coppa.webp" width="450" height="375" alt=""></div>`;
 const I3=(k,s)=>`<img class="i3" src="img/${k}-p.webp" alt="" style="width:${s}px;height:${s}px">`;
 document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=I(e.dataset.i);});

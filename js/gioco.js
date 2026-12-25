@@ -37,6 +37,7 @@ async function deletePack(p){packs=packs.filter(x=>x.id!==p.id);savePacksLocal()
 /* ---------- suoni ---------- */
 let AC=null;
 function sfx(kind){
+  if((kind==='ok'||kind==='ko')&&typeof Vivo!=='undefined')Vivo.esito(kind);
   if(!LS.get('ds_sound',true))return;
   try{
     AC=AC||new (window.AudioContext||window.webkitAudioContext)();
@@ -123,13 +124,13 @@ function renderHome(){
   const K=Object.keys(MODES);let cur=Math.max(0,K.indexOf(LS.get('ds_mode','quiz')));
   app().innerHTML=`${typeof Aggiorna!=='undefined'?Aggiorna.fascia():''}${Schermo.consiglio()}
   <div class="caro" id="caro" tabindex="0" aria-label="Modalità di gioco">${K.map(k=>{const m=MODES[k],s=SOLO.includes(k);return `<article class="mcard" data-m="${k}" style="--m:${TINTE[k][0]};--mb:${TINTE[k][1]}">
-    <div class="art">${arte(k)}</div><h2>${m.name}</h2><span class="tag">${m.tag}</span><p>${m.desc}</p>
+    <div class="art">${arte(k)}<small class="taptap">Tocca due volte la figura</small></div><h2>${m.name}</h2><span class="tag">${m.tag}</span><p>${m.desc}</p>
     <div class="mbtn">${s?`<button class="btn big" data-a="solo">${I('solo')} Da solo</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn" data-a="unisciti">${I('entra')} Unisciti</button>`:`<button class="btn big" data-a="online">${I('mondo')} Online</button><button class="btn big" data-a="gruppo">${I('gruppo')} In gruppo</button><button class="btn largo" data-a="unisciti">${I('entra')} Unisciti</button>`}<button class="tvb" data-a="tv">${I('tv',24)}<span><b>Sulla TV con i telefoni</b></span>${I('avanti')}</button></div></article>`;}).join('')}</div>
   <div class="caronav"><button class="btn sm" id="cp" aria-label="Modalità precedente">${I('indietro')}</button><div class="dots">${K.map((k,i)=>`<button data-d="${i}" aria-label="${MODES[k].name}"></button>`).join('')}</div><button class="btn sm" id="cn" aria-label="Modalità successiva">${I('avanti')}</button></div>
   <p class="stat" style="text-align:center">${fmtN(allQ().length)} domande e ${fmtN(allW().length)} parole aperte</p>`;
   const C=$('caro'),cards=[...C.children];
   const pos=i=>cards[i].offsetLeft-(C.clientWidth-cards[i].offsetWidth)/2;
-  const segna=i=>{cur=i;LS.set('ds_mode',K[i]);app().querySelectorAll('.dots button').forEach((b,k)=>b.classList.toggle('on',k===i));cards.forEach((c,k)=>c.classList.toggle('on',k===i));$('cp').disabled=i===0;$('cn').disabled=i===K.length-1;};
+  const segna=i=>{cur=i;LS.set('ds_mode',K[i]);app().querySelectorAll('.dots button').forEach((b,k)=>b.classList.toggle('on',k===i));cards.forEach((c,k)=>c.classList.toggle('on',k===i));if(typeof Vivo!=='undefined')Vivo.guarda(180);$('cp').disabled=i===0;$('cn').disabled=i===K.length-1;};
   const vai=i=>{i=Math.max(0,Math.min(K.length-1,i));C.scrollTo({left:pos(i),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});};
   C.scrollLeft=pos(cur);segna(cur);
   C.onscroll=()=>{if(!C.isConnected)return;let b=0,d=1e9;cards.forEach((c,i)=>{const x=Math.abs(pos(i)-C.scrollLeft);if(x<d){d=x;b=i;}});if(b!==cur)segna(b);};
@@ -1030,6 +1031,8 @@ function renderSettings(){
     <div class="setrow"><div class="t"><b>${CONFIG.web?'Invita qualcuno':'Amici con iPhone?'}</b><small>${CONFIG.web?'Il gioco si apre da iPhone, Android e computer':'Giocano dal browser, senza installare nulla, anche online contro di te'}</small></div><button class="btn sm" id="slink">Manda il link</button></div>
     ${CONFIG.beta&&!CONFIG.web?`<div class="setrow"><div class="t"><b>Versione alfa e premium</b><small>Cosa è gratis adesso e cosa sarà a pagamento</small></div><button class="btn sm" id="sinfo">Leggi</button></div>`:''}
     <div class="setrow"><div class="t"><b>Suoni</b><small>Effetti per risposte giuste, sbagliate e prenotazioni</small></div><button class="btn sm" id="snd">${sound?I('audio')+' Attivi':I('muto')+' Disattivati'}</button></div>
+    ${navigator.vibrate?`<div class="setrow"><div class="t"><b>Vibrazione</b><small>Quando rispondi e quando tocchi le figure</small></div><button class="btn sm" id="svib">${LS.get('ds_vibra',true)?I('ok')+' Attiva':I('chiudi')+' Disattivata'}</button></div>`:''}
+    <div class="setrow"><div class="t"><b>Animazioni</b><small>Figure in movimento nella scelta del gioco e reazioni alle risposte</small></div><button class="btn sm" id="sani">${LS.get('ds_anim',true)?I('ok')+' Attive':I('chiudi')+' Disattivate'}</button></div>
     <div class="setrow"><div class="t"><b>Domande già viste</b><small>Il gioco evita di riproporle finché non le hai viste tutte (<span id="seencnt">${fmtN(seen.size)}</span> finora su ${fmtN(playQ().length+BW.length)})</small></div><button class="btn sm" id="sseen">Azzera</button></div>
     <div class="setrow" style="flex-wrap:wrap"><div class="t"><b>Backup</b><small>Salva su file i tuoi pacchetti, lo storico e le impostazioni, o ripristinali su un altro dispositivo</small></div>
       <div style="display:flex;gap:6px"><button class="btn sm" id="sexp">Scarica backup</button><label class="btn sm" style="cursor:pointer">Ripristina<input type="file" id="simp" accept=".json" class="hidden"></label></div></div>
@@ -1045,6 +1048,8 @@ function renderSettings(){
   </div>`;
   const sm=t=>{$('smsg').textContent=t;};
   $('snd').onclick=()=>{LS.set('ds_sound',!LS.get('ds_sound',true));renderSettings();sfx('ok');};
+  if($('svib'))$('svib').onclick=()=>{LS.set('ds_vibra',!LS.get('ds_vibra',true));renderSettings();Vivo.vibra(30);};
+  $('sani').onclick=()=>{LS.set('ds_anim',!LS.get('ds_anim',true));renderSettings();};
   $('sseen').onclick=()=>{seen=new Set();LS.set('ds_rst',Date.now());saveMem();renderSettings();sm('Fatto: tutte le domande tornano disponibili.');};
   if(window.renderDev)$('sver').onclick=()=>go('dev');
   if($('sinfo'))$('sinfo').onclick=()=>go('info');

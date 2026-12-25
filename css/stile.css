@@ -373,7 +373,7 @@ h2{font-size:26px;line-height:1.15}.logo{font-size:21px}
 /* ================== VESTE 3D ==================
    Stessi colori e forme: superfici un po' bombate, luce dall'alto a sinistra come nelle figure. */
 :root{--luce:inset 0 2px 1px #ffffff59,inset 0 -5px 8px #0000002e;--luce2:inset 0 1.5px 1px #ffffff2e,inset 0 -5px 9px #00000033}
-.mcard .art img{display:block;width:min(74vw,310px);height:auto;margin:-6px auto 2px}.i3{object-fit:contain;flex:none}
+.mcard .fig{display:block;width:min(74vw,310px);height:auto;margin:-6px auto 2px}.i3{object-fit:contain;flex:none}
 .mcard{box-shadow:inset 0 2px 1px #ffffff40,inset 0 -8px 14px #00000040,0 7px 0 color-mix(in srgb,var(--mb) 62%,#000),0 16px 22px #0006;background-image:radial-gradient(120% 70% at 28% 0,#ffffff21,#fff0 60%)}
 .caro{padding-bottom:26px}.caronav{margin-top:0}
 .btn{box-shadow:var(--luce2),0 5px 0 #1b194f,0 9px 12px #0005}.btn.pri{box-shadow:var(--luce),0 5px 0 #4529b8,0 10px 14px #0006}
@@ -399,10 +399,10 @@ h2{font-size:26px;line-height:1.15}.logo{font-size:21px}
 .rank>div{box-shadow:inset 0 3px 6px #0005}.rank>div.w{box-shadow:var(--luce),0 4px 0 #3a2800}
 .vs h2 .i3,.panel>h2>.i3,.ov h2 .i3{vertical-align:middle}.vs h2 .i3[src*=coppa],h2 .i3[src*=coppa]{display:block;margin:0 auto 4px;width:120px!important;height:100px!important}
 .panel>h2:has(.i3:not([src*=coppa])){display:flex;align-items:center;gap:10px}
-@media (max-width:700px) and (max-height:720px){.mcard .art img{width:200px}}
-.mcard .art img{width:min(66vw,290px)}.benv .art img{display:block;width:210px;height:auto;margin:0 auto 6px}
-@media (max-width:700px) and (max-height:720px){.mcard .art img{width:172px;margin:-4px auto 0}.caro{padding-bottom:20px}.benv .art img{width:160px}}
-.coppa img{display:block;margin:0 auto 2px;width:150px;height:125px}
+@media (max-width:700px) and (max-height:720px){.mcard .fig{width:200px}}
+.mcard .fig{width:min(66vw,290px)}.benv .fig{display:block;width:210px;height:auto;margin:0 auto 6px}
+@media (max-width:700px) and (max-height:720px){.mcard .fig{width:172px;margin:-4px auto 0}.caro{padding-bottom:20px}.benv .fig{width:160px}}
+.coppa{width:190px;margin:0 auto 4px}
 
 /* ================== TV, COMPUTER, IPHONE ================== */
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
@@ -424,8 +424,25 @@ body.tv .roombar{justify-content:center}
 @media (min-width:900px){.answers{grid-template-columns:1fr 1fr}.mcard p{max-width:none}}
 .caro{position:relative}.tvb{min-height:46px}
 @media (min-width:900px){.caro{scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000);mask:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000)}}
-@media (max-width:700px) and (max-height:800px){.mcard .art img{width:min(56vw,220px)}.mcard p{margin-bottom:10px}}
-@media (max-width:700px) and (max-height:720px){.mcard .art img{width:150px}.tvb{min-height:42px}}
+@media (max-width:700px) and (max-height:800px){.mcard .fig{width:min(56vw,220px)}.mcard p{margin-bottom:10px}}
+@media (max-width:700px) and (max-height:720px){.mcard .fig{width:150px}.tvb{min-height:42px}}
 .btn.sm{white-space:nowrap}
 @media (max-height:480px) and (min-width:560px){body.tv header.top,body.tv .back{margin-bottom:2px}body.tv .wrap{padding-top:6px}body.tv .qbox{min-height:0;padding:12px 16px}body.tv .answers{grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}body.tv .ans{min-height:46px;padding:7px 12px}body.tv .tools{display:none}body.tv .board{margin-bottom:8px}body.tv .board .pl{padding:9px 10px 5px}body.tv .board .sub{display:none}body.tv .board .pts{font-size:20px}.sqr .qr svg{width:180px;height:180px}.sinfo h2{font-size:22px}.scod{margin:6px 0}}
 @media (max-height:480px) and (min-width:560px){.tvroom,body.tv .roombar{margin-top:0}body.tv .roombar{display:none}.satv{align-items:flex-start}body.tv .panel{padding:12px 16px}}
+
+/* figure 3D dal vivo (vivo.js) */
+.fig{position:relative;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.fig img{display:block;width:100%;height:auto;pointer-events:none}
+.fig.viva img{visibility:hidden}
+.tela3d{position:absolute;pointer-events:none;max-width:none}
+.mcard{overflow:hidden;position:relative}.mcard .art{position:relative}
+.mcard::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#0a0a22;opacity:0;transition:opacity .28s;pointer-events:none}
+.mcard>*{position:relative}.mcard.tempesta::before{opacity:.72}
+.mcard.lampo::after,.panel.lampo::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#fffbe0;pointer-events:none;animation:lampo .42s ease-out both}
+@keyframes lampo{0%{opacity:.95}22%{opacity:.1}38%{opacity:.6}100%{opacity:0}}
+.taptap{display:none;position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);white-space:nowrap;font-size:13px;line-height:1;padding:6px 11px;border-radius:99px;background:#0a0a2299;color:#fff}
+.mcard.on .art:has(.fig.viva)>.taptap{display:block}.satap .taptap{display:none!important}
+.reaz{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));width:min(44vw,180px);transform:translateX(-50%);z-index:60;pointer-events:none;animation:reaz .16s ease-out both}
+.reaz .fig{width:100%;aspect-ratio:1.2}.reaz::before{content:"";position:absolute;inset:-22% -30%;background:radial-gradient(closest-side,#0a0a22cc 35%,#0a0a2200)}
+.reaz.esce{opacity:0;transition:opacity .16s}
+@keyframes reaz{from{opacity:0;transform:translateX(-50%) translateY(18px) scale(.7)}}

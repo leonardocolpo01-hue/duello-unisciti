@@ -47,9 +47,9 @@ const Profilo={
   nuvola(){if(!this.gg.entrato||CONFIG.finto)return;clearTimeout(this._t);this._t=setTimeout(()=>Nativo.giochi.salva(JSON.stringify(this.dati())).catch(()=>{}),1500);},
   async avvia(){
     if(CONFIG.soloUnisciti)return;
-    if(!CONFIG.beta){this.caricaPrezzo();this.riscuoti();}await this.giochi(false);
+    if(!CONFIG.beta){this.caricaPrezzo();this.riscuoti();}const prima=this.d.nick;await this.giochi(false);
     if(view==='benvenuto'){if(this.d.nick)go('home');else if(this.gg.attivo&&!$('bnick').value)renderBenvenuto();}
-    else if(view==='home')renderHome();else if(view==='settings')renderSettings();
+    else if(view==='home'){if(this.gg.entrato||this.d.nick!==prima)renderHome();}else if(view==='settings')renderSettings();
   }
 };
 const REGOLE='<details class="regole"><summary>Regole del nickname</summary><p>Online il tuo nickname lo vedono gli altri. Niente insulti, parolacce, contenuti sessuali o d’odio, nomi e dati di altre persone. Chi non le rispetta può essere segnalato, bloccato ed escluso dalle sfide online.</p></details>';
